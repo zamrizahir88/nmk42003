@@ -3,7 +3,7 @@
    jury/{key}: the rules give it only to someone who already has the key, never as a list, and only until it expires.
    The key sits after the #, so browsers don't send it to the web server. The document is a saved copy of class-level figures
    (totals, averages and percentages; no name, no group under 5) and the comments the lecturer ticked, and it holds only the
-   parts the lecturer chose. The method, alignment and Try It parts come from showcase.js (window.NMKInnovation). */
+   parts the lecturer chose. The TRACE parts come from showcase.js (window.NMKInnovation). */
 (function () {
   "use strict";
   const host = document.getElementById("jury");
@@ -49,7 +49,7 @@
 
   function draw(d) {
     const f = d.figures || {}, hasRes = f.accounts != null || (f.lab && f.lab.mean != null) || (f.results || []).length;
-    const T = [["idea", "The Innovation", IN.why() + IN.method() + IN.alignment() + IN.design()]];
+    const T = [["idea", "The Innovation", IN.name() + IN.why() + IN.cycle() + IN.alignment() + IN.compare() + IN.design()]];
     if (hasRes) T.push(["res", "Results", `<section class="sc-sec"><h2 class="h3">Results</h2>${results(f)}</section>`]);
     if (f.survey) T.push(["sv", "Survey", `<section class="sc-sec"><h2 class="h3">Student Survey</h2>${survey(f.survey)}</section>`]);
     if ((d.comments || []).length) T.push(["say", "Student Comments", `<section class="sc-sec"><h2 class="h3">What Students Say</h2>${comments(d.comments)}</section>`]);
@@ -59,13 +59,14 @@
       <p class="jr-for"><strong>Prepared for ${esc(d.name)}</strong> · ${esc(f.semester || "")}${f.week ? `, up to week ${f.week}` : ""} · figures saved ${esc(day(d.savedAt))} · this link works until ${esc(day(d.expiresAt))}. Class-level figures only: no student is named. Please don't share this link.</p>
       <div class="jr-tabs" role="tablist" aria-label="Jury page">${T.map(([k, t]) => `<button type="button" role="tab" id="jt-${k}" aria-controls="jp-${k}" aria-selected="${k === on}" tabindex="${k === on ? 0 : -1}" data-jt="${k}">${t}</button>`).join("")}</div>
       ${T.map(([k, t, h]) => `<div class="jr-panel" role="tabpanel" id="jp-${k}" aria-labelledby="jt-${k}"${k === on ? "" : " hidden"}>${h}</div>`).join("")}`;
+    IN.mount(host);
   }
   const show = (k, focus) => {
     on = k;
     host.querySelectorAll("[data-jt]").forEach((b) => { const x = b.dataset.jt === k; b.setAttribute("aria-selected", x); b.tabIndex = x ? 0 : -1; if (x && focus) b.focus(); });
     host.querySelectorAll(".jr-panel").forEach((p) => { p.hidden = p.id !== `jp-${k}`; });
   };
-  host.addEventListener("click", (e) => { const b = e.target.closest("[data-jt]"); if (b) show(b.dataset.jt); });
+  host.addEventListener("click", (e) => { const b = e.target.closest("[data-jt]"), g = e.target.closest("[data-go]"); if (b) show(b.dataset.jt); else if (g) show(g.dataset.go === "try" ? "try" : "idea"); });   // the hero's buttons open the right tab first
   host.addEventListener("keydown", (e) => {
     if (!e.target.matches("[data-jt]") || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
     const t = [...host.querySelectorAll("[data-jt]")], i = t.indexOf(e.target);

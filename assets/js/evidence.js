@@ -135,7 +135,7 @@
       ${table(["CO", "Outcome", "Practice on the site", "Assessed in"], CO.outcomes.map((o) => {
         const n = Object.keys(G.CATALOG).filter((id) => CO.of(id) === o.id).length, st = stops(o.id);
         return [`<strong>${o.id}</strong><small>${esc(o.level)} · ${esc(o.po)}</small>`, esc(o.text),
-          n ? `${n} try-first exercises in ${esc(st.join(", "))}${worlds(o.id) ? "; INSTRUMENTA stations for each chapter uploaded to the game" : ""}${o.id === "CO3" ? "; Pre-Lab Checks and virtual benches; the mini project page" : ""}` : "Not on the site yet: taught from week 8 (data transmission, sensor networks, data storage)",
+          n ? `${n} exercises in ${esc(st.join(", "))}${worlds(o.id) ? "; INSTRUMENTA stations for each chapter uploaded to the game" : ""}${o.id === "CO3" ? "; Pre-Lab Checks and virtual benches; the mini project page" : ""}` : "Not on the site yet: taught from week 8 (data transmission, sensor networks, data storage)",
           esc(assess(o.id).join("; ") || "–")];
       }))}</section>`;
   }
@@ -174,7 +174,7 @@
       const sl = acc.flatMap((x) => s.ids.map((id) => x.log[id]).filter((r) => r && r.solved));
       return [`${esc(s.label)}<small>${esc(s.title)}</small>`, `<span class="ex-co">${esc(CO.of(s.ids[0]))}</span>`, tried, `${bar(mean(per))}${pct(mean(per))}`, pct(share(sl.filter((r) => r.wrong === 0).length, sl.length)), num(mean(sl.map((r) => r.wrong || 0)))];
     });
-    return `<section id="behaviour" class="ev-sec"><h2 class="h3">Try-First Learning</h2>
+    return `<section id="behaviour" class="ev-sec"><h2 class="h3">Try, Then Reveal</h2>
       <p class="small-note">Every exercise asks for an answer first. A wrong try unlocks a hint; the full working opens only after a correct answer. These figures show students persisting rather than copying a worked answer.</p>
       <div class="ev-tiles">${tile(sol.length, "exercises solved")}${tile(pct(share(first, sol.length)), "solved on the first try")}${tile(pct(share(few + many, sol.length)), "solved after a hint (kept trying)")}${tile(open, "tried, not solved yet")}</div>
       <div class="ev-stack" role="img" aria-label="Solved on the first try ${first}, after one or two hints ${few}, after more tries ${many}, not solved yet ${open}">
@@ -558,7 +558,7 @@
   });
 
   function draw() {
-    const NAV = [["summary", "At a Glance"], ["alignment", "Alignment"], ["attainment", "CO Attainment"], ["behaviour", "Try-First"], ["results", "Results"], ["game", "INSTRUMENTA"], ["attendance", "Attendance"], ["survey", "Survey"], ["share", "Export"], ["jury", "Jury Links"]];
+    const NAV = [["summary", "At a Glance"], ["alignment", "Alignment"], ["attainment", "CO Attainment"], ["behaviour", "Try and Reveal"], ["results", "Results"], ["game", "INSTRUMENTA"], ["attendance", "Attendance"], ["survey", "Survey"], ["share", "Export"], ["jury", "Jury Links"]];
     const y = window.scrollY;
     host.innerHTML = `<nav class="ev-nav ev-noprint" aria-label="Sections">${NAV.map(([h, t]) => `<a class="chip-btn" href="#${h}">${t}</a>`).join("")}<button type="button" class="btn ghost sm" data-reload>Refresh</button></nav>
       ${summary()}${alignment()}${attainment()}${behaviour()}${results()}${game()}${attendance()}${survey()}${sharing()}${jury()}`;

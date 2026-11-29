@@ -78,3 +78,7 @@ Lab 1 (`lab-1.html`) reuses the Chapter 2 screenshots `tuniot-menu.png`, `tuniot
 ## Lab block pictures (assets/img/lab-1/blocks, lab-2/blocks, lab-3/blocks)
 Pictures of block programs built for this course and exported from the editors the students use:
 TUNIOT for ESP32 (easycoding.tn) and MIT App Inventor (appinventor.mit.edu). No third-party photos.
+
+## About This Innovation (`assets/img/showcase/`)
+
+Screenshots of this website and its game, taken by the course team (no students, no exercise answers).
