@@ -3,7 +3,7 @@
 .ev-nav .chip-btn { text-decoration: none; }
 .ev-nav [data-reload] { margin-left: auto; }
 @media (max-width: 640px) { .ev-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ev-nav > * { flex: none; } }
-.ev-sec { padding: 18px 0 8px; scroll-margin-top: 70px; }
+.ev-sec { padding: 18px 0 8px; scroll-margin-top: 150px; }
 .ev-sec + .ev-sec { border-top: 1px solid var(--rule); }
 .ev-sec > h2 { margin-top: 0; }
 .ev-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 10px; margin: 8px 0 14px; }
@@ -181,3 +181,17 @@
 }
 .sv-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) { .sv-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Jury Links (evidence.html) ---------- */
+.jl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; margin: 10px 0; }
+.jl { border: 1px solid var(--rule); border-top: 3px solid var(--teal); border-radius: var(--r-md); background: var(--surface); padding: 12px 14px; min-width: 0; }
+.jl.off { border-top-color: var(--ink-3); opacity: .8; }
+.jl-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; overflow-wrap: anywhere; }
+.jl-s { font-size: .82rem; color: var(--ink-3); }
+.jl p { margin: 6px 0; font-size: .9rem; color: var(--ink-2); }
+.jl-qr { background: #fff; padding: 12px; width: max-content; max-width: 100%; border-radius: var(--r-sm); margin-top: 8px; }
+.jl-parts, .jl-say { border: 1px solid var(--rule); border-radius: var(--r-md); padding: 6px 14px; min-width: 0; }
+.jl-say { max-height: 360px; overflow-y: auto; }
+.jl-parts .ev-chk, .jl-say .ev-chk { align-items: flex-start; }
+.jl-parts .ev-chk input, .jl-say .ev-chk input { flex: none; margin-top: 3px; }
+.jl-parts small, .jl-say small { display: block; color: var(--ink-3); }

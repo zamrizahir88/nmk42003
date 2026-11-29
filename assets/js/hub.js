@@ -27,6 +27,7 @@
     ["Running the Course", [
       ["admin.html", "🛠", "Lecturer Tools", "One menu for everything: today's sessions, attendance, students, lab marks, the timetable, the class heatmap and the game.", /^admin\.html/],
       ["evidence.html", "📊", "Teaching Evidence", "Reach, CO attainment, lab marks and survey results for the teaching award."],
+      ["evidence.html#jury", "🏅", "Jury Links", "A private page for the judges of a competition: make a link, choose what they see, cancel it any time."],
       ["attendance.html?tab=schedule", "📅", "Schedule", "Change the public timetable: dates, rooms and lab sessions."],
       ["notifications.html", "🔔", "Notifications", "Everything the bell has told you, with the to-do items first.", "all"]]]
   ];

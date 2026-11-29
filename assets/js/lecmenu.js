@@ -13,11 +13,12 @@
     ["Lab Assessment", [["marks", "📝", "Mark Entry", "attendance.html"], ["marksov", "📋", "Marks Overview", "attendance.html"], ["analysis", "📈", "Mark Analysis", "attendance.html"],
       ["weights", "⚖️", "Weights and Rubric", "attendance.html"]]],
     ["Course", [["schedule", "📅", "Timetable", "attendance.html"], ["missions", "⚔️", "INSTRUMENTA Chapters", "admin.html"], ["board", "🏆", "Class Board", "admin.html"]]],
-    ["Insights", [["heatmap", "🟩", "Class Heatmap", "admin.html"], ["exercises", "🧩", "Exercise Difficulty", "admin.html"], ["evidence", "📊", "Teaching Evidence", "evidence.html"]]]
+    ["Insights", [["heatmap", "🟩", "Class Heatmap", "admin.html"], ["exercises", "🧩", "Exercise Difficulty", "admin.html"]]],
+    ["Innovation and Evidence", [["survey", "📋", "Course Survey", "survey.html"], ["evidence", "📊", "Teaching Evidence", "evidence.html"], ["jury", "🏅", "Jury Links", "evidence.html#jury"]]]
   ];
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const all = () => MENU.flatMap((g) => g[1]);
-  const href = ([tab, , , page]) => (page === "evidence.html" ? page : `${page}?tab=${tab}`);
+  const href = ([tab, , , page]) => (/^(admin|attendance)\.html$/.test(page) ? `${page}?tab=${tab}` : page);
 
   // page: the page drawing the menu; on: the current tab; badges: {tab: number or text}
   function html(page, on, badges) {

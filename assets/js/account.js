@@ -675,7 +675,7 @@
   const WHO_KEY = "nmk-who", XP_KEY = "nmk-sync-xp";
   const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   // a lecturer's browser is never nagged: after their first sign-in (nmk-role), or once they tapped "I'm a lecturer" (nmk-who)
-  const quiet = () => page === "showcase.html" || /[?&]show=/.test(location.search) || ls.get("nmk-role") === "lecturer" || ls.get(WHO_KEY) === "lecturer";
+  const quiet = () => page === "showcase.html" || page === "jury.html" || /[?&]show=/.test(location.search) || ls.get("nmk-role") === "lecturer" || ls.get(WHO_KEY) === "lecturer";
   const localXp = () => { try { return window.NMKGame ? window.NMKGame.local().xp || 0 : 0; } catch (e) { return 0; } };
   const keptXp = () => (ls.get(UID_KEY) ? +ls.get(XP_KEY) || 0 : 0);
   const unsaved = () => Math.max(0, localXp() - keptXp());

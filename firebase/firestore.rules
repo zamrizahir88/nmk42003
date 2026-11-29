@@ -421,10 +421,18 @@ service cloud.firestore {
     match /evidence/{id} {
       allow read, write: if isLecturer();
     }
-    // The class-level figures published to the public showcase (showcase.html): everyone reads, lecturers write.
+    // Class-level figures were once published here for the public showcase. Lecturers only since Nov 2026: results are for
+    // competition judges only (jury links, below).
     match /meta/showcase {
-      allow read: if true;
-      allow write: if isLecturer();
+      allow read, write: if isLecturer();
+    }
+    // Jury links (jury.html#key): a saved copy of class-level figures for the judges of one competition. The document's name
+    // is a long random key: anyone who has it can open that one document until it expires; nobody but a lecturer can list them.
+    match /jury/{key} {
+      allow get: if isLecturer() || (resource.data.expires is timestamp && request.time < resource.data.expires);
+      allow list, delete: if isLecturer();
+      allow create, update: if isLecturer() && key.matches('^[A-Za-z0-9]{32,64}$') && request.resource.data.expires is timestamp
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
     }
 
     // Everything else stays closed.

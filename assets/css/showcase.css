@@ -35,3 +35,12 @@
 .sc-princ span { margin-right: 6px; }
 .sc-princ p { margin: 4px 0 0; color: var(--ink-2); font-size: .9rem; }
 @media (max-width: 560px) { .sc-bar { grid-template-columns: 1fr; } .sc-bt { order: 3; } }
+
+/* ---------- the private jury page (jury.html) ---------- */
+.jr-for { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 10px 14px; font-size: .92rem; color: var(--ink-2); }
+.jr-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+.jr-tabs button { font: 600 .95rem var(--sans); min-height: 44px; padding: 8px 18px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.jr-tabs button[aria-selected="true"] { background: var(--teal); border-color: var(--teal); color: var(--surface); }
+@media (max-width: 560px) { .jr-tabs { display: grid; grid-template-columns: 1fr 1fr; } .jr-tabs button { border-radius: var(--r-md); padding: 8px; } }
+.jr-panel > .sc-sec:first-child { border-top: 0; }
+@media print { .jr-tabs { display: none; } .jr-panel[hidden] { display: block !important; } }

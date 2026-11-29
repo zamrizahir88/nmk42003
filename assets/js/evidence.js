@@ -6,8 +6,9 @@
    - Results: assessment marks the lecturer pastes in (a test, quizzes), with the previous cohort's figures for
      comparison, and the link between practice on the site and the marks (Firestore evidence/{semKey}, lecturers only).
    - INSTRUMENTA (the game), attendance, and the course survey (survey.js, NMKSurvey; consenting answers only).
-   Everything can be downloaded as anonymised CSV or printed as a PDF, and "Publish to the showcase" copies class-level
-   figures only (never a name, and no group smaller than 5) to meta/showcase for the public showcase.html. */
+   Everything can be downloaded as anonymised CSV or printed as a PDF. Nothing is published to students or the public
+   (lecturer's choice): "Jury Links" saves a copy of class-level figures (never a name, no group smaller than 5) in
+   jury/{random key} for the judges of one competition (jury.html#key, jury.js), until it expires or is cancelled. */
 (function () {
   "use strict";
   const host = document.getElementById("evidence");
@@ -35,24 +36,31 @@
   const bar = (p) => `<span class="adm-pct"><i style="width:${Math.max(0, Math.min(100, p || 0)).toFixed(0)}%"></i></span>`;
 
   let D = null, msg = {};
+  // a link straight to a section (evidence.html#jury, #survey): the sections exist only once the records have loaded
+  let landed = false;
+  function toHash() {
+    const t = /^#[a-z]+$/.test(location.hash) && document.getElementById(location.hash.slice(1)); if (!t) return;
+    const h = document.documentElement, b = h.style.scrollBehavior; h.style.scrollBehavior = "auto"; t.scrollIntoView(); h.style.scrollBehavior = b;
+  }
 
   /* ---------- load everything once ---------- */
   async function load() {
     host.innerHTML = `<p class="small-note">Loading the semester's records…</p>`;
     const get = (q) => q.get();
     try {
-      const [u, p, r, at, lm, lw, sv, ev] = await Promise.all([get(db.collection("users")), get(db.collection("progress")), get(db.collection("roster")),
+      const [u, p, r, at, lm, lw, sv, ev, ju] = await Promise.all([get(db.collection("users")), get(db.collection("progress")), get(db.collection("roster")),
         get(db.collection("attendance").where("semester", "==", SEM)), get(db.collection("labmarks").where("semester", "==", SEM)),
         db.collection("meta").doc("labmarks").get(), get(db.collection("survey").where("semKey", "==", KEY)).catch(() => ({ docs: [] })),
-        db.collection("evidence").doc(KEY).get().catch(() => null)]);
+        db.collection("evidence").doc(KEY).get().catch(() => null), get(db.collection("jury")).catch((e) => ({ docs: [], err: e.code || String(e) }))]);
       D = { users: u.docs.map((d) => Object.assign({ uid: d.id }, d.data())), progress: Object.fromEntries(p.docs.map((d) => [d.id, d.data()])),
         roster: r.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((x) => x.status === "active"),
         att: at.docs.map((d) => d.data()), labmarks: Object.fromEntries(lm.docs.map((d) => [d.data().email, d.data()])),
         W: Object.assign({}, DEFAULT_W, (lw.exists && lw.data().w) || {}), survey: sv.docs.map((d) => d.data()),
-        ev: (ev && ev.exists && ev.data()) || { sets: {} } };
+        ev: (ev && ev.exists && ev.data()) || { sets: {} }, jury: ju.docs.map((d) => Object.assign({ id: d.id }, d.data())), juryErr: ju.err || "" };
       if (!D.ev.sets) D.ev.sets = {};
       build();
       draw();
+      if (!landed) { landed = true; toHash(); }
     } catch (e) {
       host.innerHTML = `<div class="callout warn"><strong>Could not load the records</strong>${esc(e.code || e)}. If this says "permission-denied", publish the latest firebase/firestore.rules in the Firebase console.</div>`;
     }
@@ -217,7 +225,7 @@
           <label class="ev-paste">One student per line: matric number (or studentmail address), then the mark. Copy two columns straight from a spreadsheet.
             <textarea name="rows" rows="6" placeholder="231234567	15.5&#10;231234568	12"></textarea></label>
           <button class="btn">Save the marks</button> <span class="ev-msg" aria-live="polite">${esc(msg.import || "")}</span>
-        </form><p class="small-note">Saved only for lecturers (Firestore evidence). Students never see it, and the published showcase gets class averages only.</p></details></section>`;
+        </form><p class="small-note">Saved only for lecturers (Firestore evidence). Students never see it; a jury link carries class averages only, and only if you tick them.</p></details></section>`;
   }
 
   function game() {
@@ -450,27 +458,115 @@
   });
 
   function sharing() {
-    const p = D.ev.published;
-    return `<section id="share" class="ev-sec ev-noprint"><h2 class="h3">Export and Share</h2>
+    return `<section id="share" class="ev-sec ev-noprint"><h2 class="h3">Export</h2>
       <div class="ev-actions"><button type="button" class="btn" data-print>Print or save as PDF</button>
         <button type="button" class="btn ghost" data-csv="students">Download student data (anonymised CSV)</button>
-        <button type="button" class="btn ghost" data-csv="survey">Download survey answers (anonymised CSV)</button></div>
-      <h3 class="bd-h">The Public Showcase</h3>
-      <p class="small-note"><a href="showcase.html">showcase.html</a> explains the innovation to visitors and judges, who can't sign in. Publishing copies class-level figures only: totals, averages and percentages, never a name or matric number, and no group of fewer than ${MIN_GROUP} students.${p ? ` Last published ${esc(new Date(p).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}.` : " Not published yet."}</p>
-      <label class="ev-chk"><input type="checkbox" data-pubres checked> Include the results comparison (class averages by practice group)</label>
-      <div class="ev-actions"><button type="button" class="btn" data-publish>Publish the figures to the showcase</button><a class="btn ghost" href="showcase.html" target="_blank" rel="noopener">Open the showcase ›</a>
-        <span class="ev-msg" aria-live="polite">${esc(msg.publish || "")}</span></div></section>`;
+        <button type="button" class="btn ghost" data-csv="survey">Download survey answers (anonymised CSV)</button></div></section>`;
   }
 
+  /* ---------- Jury Links: a private, expiring page for the judges of one competition (jury.html#key, jury.js) ---------- */
+  const JPARTS = [["use", "Website use and attendance", "students signed in, exercises solved, practice by CO, INSTRUMENTA, attendance", true],
+    ["marks", "Quiz, test and lab averages", "class averages, last year's, and by practice group", false],
+    ["survey", "Survey results", "usability, confidence, how students learn, usefulness of each part", true],
+    ["say", "Student comments", "only the ones you tick below; none is ticked for you", false]];
+  const JF = { name: "", until: "", parts: Object.fromEntries(JPARTS.map(([k, , , on]) => [k, on])), say: {}, open: false };
+  const juryUrl = (id) => `${location.href.replace(/[^/]*([?#].*)?$/, "")}jury.html#${id}`;
+  const myDay = (t) => new Date(t + 8 * 36e5).toISOString().slice(0, 10);      // Malaysia date
+  const endMs = (j) => (j.expires && j.expires.toMillis ? j.expires.toMillis() : 0);
+  const comments = () => svData().quotes.filter((x) => !NONE.test(x.t)).map((x) => Object.assign({ i: `${x.k}|${x.t}` }, x)).filter((x, i, a) => a.findIndex((y) => y.i === x.i) === i);   // the same words twice: listed once
+  function newKey() {   // 40 characters from crypto random (about 238 bits), no modulo bias
+    const A0 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"; let k = "";
+    while (k.length < 40) crypto.getRandomValues(new Uint8Array(64)).forEach((b) => { if (b < 248 && k.length < 40) k += A0[b % 62]; });
+    return k;
+  }
+  // the saved copy: only the parts that were ticked go into the document at all
+  function juryCopy(parts, say) {
+    const f = figures(!!parts.marks), out = { semester: f.semester, week: f.week };
+    if (parts.use) ["students", "accounts", "solved", "checks", "firstTry", "afterHint", "exercises", "co", "attendance", "game"].forEach((k) => { out[k] = f[k]; });
+    if (parts.marks) { out.lab = f.lab; out.results = f.results.map((r) => Object.assign({}, r, { groups: r.groups.filter((g) => g.mean != null && g.n >= MIN_GROUP) })); }
+    if (parts.survey && f.survey && f.survey.n >= MIN_GROUP) {
+      const later = Object.keys(SV.ROUNDS).filter((k) => SV.later(k) && D.survey.some((x) => x.consent && x.round === k)).pop(), a = D.survey.filter((x) => x.consent && x.round === later);
+      out.survey = Object.assign({}, f.survey, { eng: SV.ENG.map(([k, t]) => { const v = a.map((x) => x.a[k]).filter((y) => y >= 1); return { t, n: v.length, agree: v.length >= MIN_GROUP ? Math.round(share(v.filter((y) => y >= 4).length, v.length)) : null }; }).filter((x) => x.agree != null) });
+    }
+    const list = parts.say ? comments().filter((c) => say[c.i]).map((c) => ({ q: SVQ[c.k][0], t: c.t })) : [];
+    return { figures: JSON.parse(JSON.stringify(out)), comments: list, parts: Object.assign({}, parts), savedAt: new Date().toISOString() };
+  }
+  function jury() {
+    const now = Date.now(), list = D.jury.slice().sort((x, y) => endMs(y) - endMs(x)), q = JF.parts.say ? comments() : [];
+    const part = (j) => JPARTS.filter(([k]) => (j.parts || {})[k]).map(([, t]) => t).join(" · ") || "The innovation only";
+    return `<section id="jury" class="ev-sec ev-noprint"><h2 class="h3">Jury Links</h2>
+      <p class="small-note">A private page for competition judges, with no sign-in. Anyone who has the link can open it until it expires or you cancel it, so give it to the judges only. Students and visitors never see these results: <a href="showcase.html">About This Innovation</a> shows the method only.</p>
+      ${D.juryErr ? `<div class="callout warn"><strong>Jury links are not ready yet</strong>Publish the latest firebase/firestore.rules in the Firebase console, then press Refresh. (${esc(D.juryErr)})</div>` : ""}
+      ${list.length ? `<div class="jl-list">${list.map((j) => { const ok = endMs(j) > now; return `<article class="jl${ok ? "" : " off"}"><div class="jl-h"><strong>${esc(j.name)}</strong><span class="jl-s">${ok ? `works until ${esc(myDay(endMs(j)))}` : "expired"}</span></div>
+          <p>${esc(part(j))}${(j.comments || []).length ? ` (${j.comments.length} comments)` : ""}<br>Figures saved ${esc(String(j.savedAt || "").slice(0, 10))}</p>
+          ${JF.cancel === j.id ? `<p class="jl-ask"><strong>Cancel this link?</strong> Judges can no longer open it. This cannot be undone.</p><div class="ev-actions"><button type="button" class="btn" data-jdel="${esc(j.id)}">Yes, cancel it</button><button type="button" class="btn ghost" data-jkeep>Keep it</button></div>`
+            : `<div class="ev-actions">${ok ? `<button type="button" class="btn sm" data-jcopy="${esc(j.id)}">Copy link</button><button type="button" class="btn ghost sm" data-jqr="${esc(j.id)}">${JF.qr === j.id ? "Hide QR" : "QR code"}</button><a class="btn ghost sm" href="${esc(juryUrl(j.id))}" target="_blank" rel="noopener">Open ›</a><button type="button" class="btn ghost sm" data-jsave="${esc(j.id)}">Update figures</button>` : ""}<button type="button" class="btn ghost sm" data-jask="${esc(j.id)}">${ok ? "Cancel link" : "Remove"}</button></div>`}
+          ${JF.qr === j.id && ok ? `<div class="jl-qr" data-qrbox="${esc(juryUrl(j.id))}"></div>` : ""}</article>`; }).join("")}</div>` : `<p class="adm-empty">No jury links yet.</p>`}
+      <details class="ev-import"${JF.open ? " open" : ""} data-jform><summary>New jury link</summary><form data-jury>
+        <div class="ev-irow"><label>Competition <input name="name" maxlength="80" required value="${esc(JF.name)}" placeholder="e.g. AIPDP 2026"></label>
+          <label>Works until (end of the day) <input type="date" name="until" required min="${myDay(now)}" value="${esc(JF.until || myDay(now + 30 * 864e5))}"></label></div>
+        <fieldset class="jl-parts"><legend>What the judges see (besides the method)</legend>${JPARTS.map(([k, t, d]) => `<label class="ev-chk"><input type="checkbox" data-jpart="${k}"${JF.parts[k] ? " checked" : ""}> <span><b>${t}</b><small>${d}</small></span></label>`).join("")}</fieldset>
+        ${JF.parts.say ? `<fieldset class="jl-say"><legend>Tick the comments to show (read each one first: it must not name or point to anyone)</legend>${q.length ? q.map((c, i) => `<label class="ev-chk"><input type="checkbox" data-jsay="${i}"${JF.say[c.i] ? " checked" : ""}> <span>${esc(c.t)}<small>${esc(SVQ[c.k][0])}</small></span></label>`).join("") : "<p>No comments with consent yet.</p>"}</fieldset>` : ""}
+        <button type="submit" class="btn">Create the link</button></form></details>
+      <p class="ev-msg" aria-live="polite">${esc(msg.jury || "")}</p></section>`;
+  }
+  const keepForm = () => { const f = document.querySelector("[data-jury]"); if (f) { JF.name = f.elements.name.value; JF.until = f.elements.until.value; } const d = document.querySelector("[data-jform]"); if (d) JF.open = d.open; };
+  function juryDraw() {
+    const s = document.getElementById("jury"); if (!s) return;
+    s.outerHTML = jury(); juryQr();
+  }
+  function juryQr() {   // the QR library (already used on the Attendance page) loads only when a QR code is asked for
+    const box = document.querySelector("[data-qrbox]"); if (!box) return;
+    const make = () => { if (!box.isConnected || box.firstChild) return; new QRCode(box, { text: box.dataset.qrbox, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); };
+    if (window.QRCode) { make(); return; }
+    const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload = make; sc.onerror = () => { box.textContent = "The QR code could not load. Copy the link instead."; };
+    document.head.appendChild(sc);
+  }
+  const juryFail = (e) => { msg.jury = e.code === "permission-denied" ? "Not saved: publish the latest firebase/firestore.rules in the Firebase console first." : `Not saved (${e.code || e}).`; juryDraw(); };
+  async function juryCreate(form) {
+    keepForm();
+    const name = JF.name.trim(), until = Date.parse(`${JF.until}T23:59:59+08:00`);
+    if (!name || !(until > Date.now())) { msg.jury = "Give the competition's name and a date from today on."; juryDraw(); return; }
+    const id = newKey(), rec = Object.assign({ name, semKey: KEY, expires: firebase.firestore.Timestamp.fromDate(new Date(until)) }, juryCopy(JF.parts, JF.say));
+    const b = form.querySelector("[type=submit]"); b.disabled = true;
+    try { await db.collection("jury").doc(id).set(rec); D.jury.push(Object.assign({ id }, rec)); Object.assign(JF, { name: "", until: "", say: {}, open: false, qr: id }); msg.jury = `Link for ${name} created ✓`; juryDraw(); }
+    catch (e) { juryFail(e); }
+  }
+  async function juryUpdate(id) {   // fresh figures, the same parts; the comments stay the ones ticked before
+    const j = D.jury.find((x) => x.id === id); if (!j) return;
+    const c = juryCopy(Object.assign({}, j.parts, { say: false }), {}), up = { figures: c.figures, savedAt: c.savedAt };
+    try { await db.collection("jury").doc(id).update(up); Object.assign(j, up); msg.jury = `Figures updated for ${j.name} ✓`; juryDraw(); } catch (e) { juryFail(e); }
+  }
+  async function juryCancel(id) {
+    const j = D.jury.find((x) => x.id === id);
+    try { await db.collection("jury").doc(id).delete(); D.jury = D.jury.filter((x) => x.id !== id); JF.cancel = JF.qr = null; msg.jury = `The link for ${j ? j.name : "the competition"} no longer works.`; juryDraw(); } catch (e) { juryFail(e); }
+  }
+  host.addEventListener("click", (e) => {
+    const b = e.target.closest("#jury button"); if (!b) return;
+    const v = b.dataset; keepForm();
+    if (v.jcopy) { const u = juryUrl(v.jcopy), done = (t) => { msg.jury = t; juryDraw(); }; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => done("Link copied ✓"), () => done(u)); else done(u); }
+    else if (v.jqr) { JF.qr = JF.qr === v.jqr ? null : v.jqr; juryDraw(); }
+    else if (v.jask) { JF.cancel = v.jask; juryDraw(); }
+    else if ("jkeep" in v) { JF.cancel = null; juryDraw(); }
+    else if (v.jdel) { b.disabled = true; juryCancel(v.jdel); }
+    else if (v.jsave) { b.disabled = true; juryUpdate(v.jsave); }
+  });
+  host.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.jpart) { keepForm(); JF.open = true; JF.parts[t.dataset.jpart] = t.checked; juryDraw(); const x = host.querySelector(`[data-jpart="${t.dataset.jpart}"]`); if (x) x.focus(); }
+    else if (t.dataset.jsay != null) { const c = comments()[+t.dataset.jsay]; if (c) JF.say[c.i] = t.checked; }
+  });
+
   function draw() {
-    const NAV = [["summary", "At a Glance"], ["alignment", "Alignment"], ["attainment", "CO Attainment"], ["behaviour", "Try-First"], ["results", "Results"], ["game", "INSTRUMENTA"], ["attendance", "Attendance"], ["survey", "Survey"], ["share", "Export and Share"]];
+    const NAV = [["summary", "At a Glance"], ["alignment", "Alignment"], ["attainment", "CO Attainment"], ["behaviour", "Try-First"], ["results", "Results"], ["game", "INSTRUMENTA"], ["attendance", "Attendance"], ["survey", "Survey"], ["share", "Export"], ["jury", "Jury Links"]];
     const y = window.scrollY;
     host.innerHTML = `<nav class="ev-nav ev-noprint" aria-label="Sections">${NAV.map(([h, t]) => `<a class="chip-btn" href="#${h}">${t}</a>`).join("")}<button type="button" class="btn ghost sm" data-reload>Refresh</button></nav>
-      ${summary()}${alignment()}${attainment()}${behaviour()}${results()}${game()}${attendance()}${survey()}${sharing()}`;
+      ${summary()}${alignment()}${attainment()}${behaviour()}${results()}${game()}${attendance()}${survey()}${sharing()}${jury()}`;
+    juryQr();
     window.scrollTo(0, y);
   }
 
-  /* ---------- saving: marks, the previous cohort, the showcase ---------- */
+  /* ---------- saving: marks and the previous cohort ---------- */
   const ref = () => db.collection("evidence").doc(KEY);
   async function importMarks(f) {
     const name = f.name.value.trim(), max = +f.max.value, co = f.co.value, out = {}, bad = [];
@@ -508,7 +604,7 @@
     try { await ref().update({ [`sets.${key}`]: FV.delete() }); delete D.ev.sets[key]; build(); } catch (e) { alert(`Could not remove: ${e.code || e}`); }
     draw();
   }
-  // class-level figures for the public showcase: no names, no matric numbers, no group under MIN_GROUP
+  // class-level figures for the jury links: no names, no matric numbers, no group under MIN_GROUP
   function figures(withResults) {
     const S = D.students, acc = S.filter((s) => s.account), recs = acc.flatMap((s) => Object.values(s.log)), sol = recs.filter((r) => r.solved);
     const ok = (n, v) => (n >= MIN_GROUP ? v : null), r1 = (x) => (x == null || isNaN(x) ? null : Math.round(x * 10) / 10);
@@ -530,17 +626,6 @@
       attendance: { lecture: rate("lecture"), lab: rate("lab") }, game: { players: pl.length, clears: pl.reduce((a, s) => a + s.stations.length, 0), bosses: pl.reduce((a, s) => a + s.stations.filter((id) => s.mis[id].boss).length, 0) },
       survey: later ? { round: SV.ROUNDS[later], n: last.length, sus: ok(sus.length, r1(mean(sus))), conf, feat } : null, results: res };
   }
-  async function publish() {
-    const withRes = !!(host.querySelector("[data-pubres]") || {}).checked;
-    try {
-      const f = figures(withRes), at = new Date().toISOString();
-      await db.collection("meta").doc("showcase").set({ figures: f, publishedAt: at, by: A.state.user.email.toLowerCase() });
-      await ref().set({ published: at }, { merge: true }); D.ev.published = at;
-      msg.publish = "Published ✓ The showcase shows these figures now.";
-    } catch (e) { msg.publish = `Could not publish (${e.code || e}). If this says permission-denied, publish the latest firebase/firestore.rules.`; }
-    draw();
-  }
-
   /* ---------- anonymised CSV ---------- */
   function csv(kind) {
     let head, lines;
@@ -570,13 +655,13 @@
     if (b.hasAttribute("data-reload")) load();
     else if (b.hasAttribute("data-print")) window.print();
     else if (b.dataset.csv) csv(b.dataset.csv);
-    else if (b.hasAttribute("data-publish")) { b.disabled = true; publish(); }
     else if (b.dataset.delset) delSet(b.dataset.delset);
   });
   host.addEventListener("submit", (e) => {
     e.preventDefault();
     if (e.target.matches("[data-import]")) importMarks(e.target);
     else if (e.target.matches("[data-prev]")) savePrev(e.target);
+    else if (e.target.matches("[data-jury]")) juryCreate(e.target);
   });
 
   A.on((st) => {
