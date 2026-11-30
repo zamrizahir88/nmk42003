@@ -105,13 +105,13 @@ const COURSE = {
      page:   optional link to a built chapter page, e.g. "chapter-5.html".
              Leave it out to use the placeholder page topic.html?ch=N.      */
   topics: [
-    { no: 1, title: "Introduction to Electronic Instrumentation", weeks: "Week 1", status: "interactive", page: "chapter-1.html", co: "CO1", exercises: { count: 6, prefix: "c1-" },
+    { no: 1, title: "Introduction to Electronic Instrumentation", weeks: "Week 1", status: "interactive", page: "chapter-1.html", boss: "Lord Nullus", co: "CO1", exercises: { count: 6, prefix: "c1-" },
       summary: "Characteristics and types of instruments and indicators, standard units, measurement error, precision, and error limits." },
-    { no: 2, title: "Embedded Controller", weeks: "Week 2", status: "interactive", page: "chapter-2.html", co: "CO1", exercises: { count: 10, prefix: "c2-" },
+    { no: 2, title: "Embedded Controller", weeks: "Week 2", status: "interactive", page: "chapter-2.html", boss: "Protocol Hydra", co: "CO1", exercises: { count: 10, prefix: "c2-" },
       summary: "Types of embedded controllers, interfacing through digital I/O, analog, UART, SPI and I²C, Bluetooth and WiFi connectivity, and programming tools." },
-    { no: 3, title: "Transducers, Sensors and Actuators", weeks: "Weeks 3 to 4", status: "interactive", page: "chapter-3.html", co: "CO1", exercises: { count: 17, prefix: "c3-" },
+    { no: 3, title: "Transducers, Sensors and Actuators", weeks: "Weeks 3 to 4", status: "interactive", page: "chapter-3.html", boss: "Flux Warden", co: "CO1", exercises: { count: 17, prefix: "c3-" },
       summary: "Sensor parameters shown in real situations, the classification of sensors, passive (resistive, strain gauge, LDR, capacitive, inductive, Hall effect) and active (thermocouple, piezoelectric, solar cell) sensors, and actuators (LED, DC motor, servo, relay)." },
-    { no: 4, title: "Transduction Techniques", weeks: "Week 5", status: "interactive", page: "chapter-4.html", co: "CO1", exercises: { count: 12, prefix: "c4-" },
+    { no: 4, title: "Transduction Techniques", weeks: "Week 5", status: "interactive", page: "chapter-4.html", boss: "Wheatstone Warlord", co: "CO1", exercises: { count: 12, prefix: "c4-" },
       summary: "Transduction circuits for passive sensors (voltage divider, Wheatstone bridge, 555 timing circuit, LC tuned circuit) and for active sensors (the piezo and its resistor)." },
     { no: 5, title: "Signal Conditioning (Amplifiers & Filters)", weeks: "Week 6", status: "interactive", page: "chapter-5.html", co: "CO1", exercises: { count: 7, prefix: "ex-" },
       summary: "Op-amp amplifiers (voltage follower, inverting, non-inverting, differential) and passive and active low-pass, high-pass, band-pass and band-stop filters." },

@@ -251,7 +251,7 @@
     return { no: true };
   }
   // a short number question ("Absolute error, e") reads as a full question ("What is the absolute error, e?")
-  const asQuestion = (q) => { q = String(q).trim(); if (/[?.]$/.test(q)) return q; const w = q.split(/[\s,]/)[0]; return `What is ${w.length > 2 && /^[A-Z][a-z]/.test(w) ? `the ${q[0].toLowerCase()}${q.slice(1)}` : q}?`; };
+  const asQuestion = (q) => { q = String(q).trim(); if (/[?.]$/.test(q) || /\?/.test(q)) return q; const w = q.split(/[\s,]/)[0]; return `What is ${w.length > 2 && /^[A-Z][a-z]/.test(w) ? `the ${q[0].toLowerCase()}${q.slice(1)}` : q}?`; };
   const fmtAns = (s, v) => `${s.ans(v).toFixed(s.dp)}${val(s.unit, v) ? ` ${val(s.unit, v)}` : ""}`;
 
   /* ---------- unlocking: a chapter opens in the week it is lectured and after the chapter before it is solved; a station after the one before it ---------- */

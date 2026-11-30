@@ -777,6 +777,22 @@
         `<span class="by-person">${p.photo ? `<img src="${esc(p.photo)}" alt="" width="36" height="36">` : `<span class="by-init">${esc(p.initials)}</span>`}${esc(p.name)}</span>`).join("");
     }
   }
+  // INSTRUMENTA, after the exercises: a link to the game for a chapter that is in it (data.js: boss). Shown only to signed-in
+  // people once the lecturer released the game (no extra reads: the account's own switch); progress comes from this browser.
+  function gameCard(t, pager) {
+    if (!t || !t.boss || !pager) return;
+    const box = document.createElement("div"); box.hidden = true; pager.before(box);
+    const draw = () => {
+      const A = window.NMKAccount, on = !!(A && A.state.user && A.hub().missions); box.hidden = !on; if (!on) return;
+      let m = {}; try { m = JSON.parse(localStorage.getItem("nmk-missions") || "{}") || {}; } catch (e) { /* private window */ }
+      const r = [1, 2, 3].map((k) => m[`w${t.no}-s${k}`]).filter(Boolean), won = !!m[`w${t.no}-s3`], stars = r.reduce((n, x) => n + (x.s || 0), 0);
+      box.innerHTML = `<a class="game-card" href="missions.html"><svg viewBox="0 0 120 112" aria-hidden="true"><g stroke="#0b1430" stroke-width="3" stroke-linejoin="round"><path d="M12 108V54h22v54zM86 108V54h22v54zM44 108V40h32v68z" fill="#5b4a9a"/><path d="M7 54L23 28L39 54ZM81 54L97 28L113 54ZM39 40L60 10L81 40Z" fill="#3c2f72"/><path d="M28 108V66h8v7h9v-7h9v7h12v-7h9v7h9v-7h8v42z" fill="#4a3c86"/></g><path d="M50 108V92a10 10 0 0 1 20 0v16z" fill="#ffd84d"/><path d="M60 10V0l16 5-16 5" fill="#38e1c9" stroke="#0b1430" stroke-width="2"/></svg>
+        <span class="gc-t"><small>INSTRUMENTA: Legends</small><strong>${won ? `You defeated ${t.boss}!` : `Ready to face ${t.boss}?`}</strong><span>${won ? `★ ${stars} of 9 in Chapter ${t.no}. Play again for a better score.` : r.length ? `${r.length} of 3 defeated in Chapter ${t.no}. Carry on and beat the boss.` : `Test what you learned in Chapter ${t.no} and beat its boss.`}</span></span><b class="gc-b">${won ? "Play again" : r.length ? "Continue" : "Play"} <span aria-hidden="true">›</span></b></a>`;
+    };
+    const boot = () => { if (window.NMKAccount) { window.NMKAccount.on(draw); draw(); } };
+    document.addEventListener("nmk:hub", draw); document.addEventListener("nmk:synced", draw);
+    if (window.NMKAccount) boot(); else addEventListener("load", boot);
+  }
 
   function renderHero(topic) {
     document.title = `Chapter ${topic.no}: ${topic.title} | ${COURSE.code} ${COURSE.name}`;
@@ -785,6 +801,7 @@
     if (summary) summary.textContent = topic.summary;
     if (meta) meta.innerHTML = `<span>${weekDates(topic.weeks)}</span><span class="badge ${topic.status}">Interactive</span>`;
     renderAuthors();
+    gameCard(topic, pager);
     if (pager) {
       const prev = COURSE.topics.find((t) => t.no === topic.no - 1), next = COURSE.topics.find((t) => t.no === topic.no + 1);
       pager.innerHTML =

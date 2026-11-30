@@ -348,3 +348,4 @@ button.c-me, button.c-coin, button.c-bat { color: inherit; text-align: left; }
 @media (max-width: 350px) { .nofs .hud { padding-left: 8px; padding-right: 8px; } .nofs .h-hearts svg { width: 18px; } .nofs .h-btn { width: 38px; } .nofs .h-coin { font-size: 1rem; padding-right: 7px; } .nofs .h-coin .ci { width: 26px; height: 26px; } }
 @media (max-height: 420px) and (orientation: landscape) { .btns.fsl { display: grid; grid-template-columns: 1fr 1fr; } .btns.fsl .big { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .nofs .c-bat b { display: none; } }
+@media (max-height: 315px) and (orientation: landscape) { .c-go .c-news { display: none; } }
