@@ -333,3 +333,10 @@ button.c-me, button.c-coin, button.c-bat { color: inherit; text-align: left; }
 @media (max-height: 420px) and (orientation: landscape) { .o-gate { padding: 8px 18px 10px; margin-top: 4px; } .o-gate h2 { font-size: 1.1rem; margin: 0 0 2px; } .o-gate p { margin: 0 0 8px; line-height: 1.3; } .o-gate .btns { display: flex; justify-content: center; } .o-gate + .o-by { display: none; } .open:has(.o-gate) .t-logo svg { width: min(300px, 40vw); } .card.st .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-items: center; } .card.st h2 { margin: 0 0 6px; } .card.st .big { padding: 9px; } .c-news { font-size: .85rem; padding: 4px 10px; } }
 .c-news.top { display: none; margin: 10px 0 0; position: relative; z-index: 2; } @media (orientation: portrait) { .c-news.top { display: block; } .c-go .c-news { display: none; } }
 .gm-toasts { bottom: auto; top: calc(12px + var(--st)); left: 50%; transform: translateX(-50%); pointer-events: none; } .gm-toast { background: rgba(9, 16, 48, .96); color: #eaf3ff; border: 2px solid var(--gd); }
+
+/* the Wardrobe's menu and the Guide's tabs: every item on the screen, never a sideways scroll */
+.wd-tabs, .gd-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; touch-action: auto; } .wd-tabs button, .gd-tabs button { padding: 3px 4px; min-width: 0; white-space: normal; line-height: 1.12; }
+.gd-tabs { width: min(640px, 100%); }
+@media (min-width: 1000px) { .wd-tabs { grid-template-columns: repeat(8, auto); } .wd-tabs button { padding: 4px 8px; } }
+@media (max-width: 480px) { .wd-tabs, .gd-tabs { gap: 5px; } .wd-tabs button { font-size: clamp(.78rem, 3.75vw, .9rem); padding: 3px 1px; } .gd-tabs button { font-size: .88rem; } }
+@media (max-height: 420px) and (orientation: landscape) { .wd-tabs { gap: 4px; } .wd-tabs button { min-height: 32px; font-size: .88rem; border-radius: 9px; } }
