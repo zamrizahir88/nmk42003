@@ -327,10 +327,10 @@
   function road(k) { $("#rdFill").style.width = k * 100 + "%"; $("#rdHero").style.left = k * 100 + "%"; }
   function banner(t, s, d) { const b = $("#banner"); b.innerHTML = `${t}${s ? `<small>${s}</small>` : ""}`; b.style.setProperty("--d", d + "s"); b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); }
   function over(h) { const o = $("#over"); o.innerHTML = `<div class="card" role="dialog" aria-modal="true">${h}</div>`; o.hidden = false; const f = o.querySelector("button"); if (f) f.focus(); }
-  function pause(on) {
+  function pause(on, lost) {   // lost: full screen was left during the run
     if (on && (state === "title" || state === "ready" || state === "win" || !$("#over").hidden)) return;
     X.JF.cancelCount(); paused = true;
-    if (on) over(`<h2>Paused</h2><div class="btns"><button class="big" data-o="cont">▶ Continue</button><button class="line" data-o="snd">${snd ? "🔊 Sound on" : "🔇 Sound off"}</button>${state === "run" ? `<button class="line" data-o="restart">↻ Restart this run</button>` : ""}<button class="line" data-o="road">🗺 Leave to the chapter road</button></div>`);
+    if (on) over(`<h2>Paused</h2>${lost ? "<p>You left full screen. Nothing is lost.</p>" : ""}<div class="btns${lost ? " ko fsl" : ""}">${lost ? '<button class="big" data-o="contfs">⛶ Continue in full screen</button><button class="line" data-o="contno">Continue without full screen</button>' : '<button class="big" data-o="cont">▶ Continue</button>'}<button class="line" data-o="snd">${snd ? "🔊 Sound on" : "🔇 Sound off"}</button>${state === "run" ? `<button class="line" data-o="restart">↻ Restart this run</button>` : ""}<button class="line" data-o="road">🗺 Leave to the chapter road</button></div>`);
     else { $("#over").hidden = true; const go = () => { paused = false; last = 0; }; if (state === "run") X.JF.count(go, () => pause(true)); else go(); }   // an obstacle may be near: Ready… Go! first
   }
   /* ---------- for the screens around the game (frame.js) ---------- */
@@ -428,7 +428,7 @@
     if (state === "win" && !$("#over").hidden) { if (e.key === "Escape") $("#over").hidden = true; return; }
     if (state === "win") { if (e.key === "Enter" || e.key === " ") { if ($("#win").hidden) { e.preventDefault(); fast = 8; } else if (!$("#win").classList.contains("done")) { e.preventDefault(); $("#win").click(); } } return; }
     if (X.JF.key(e)) return;
-    if (!$("#over").hidden || !$("#turn").hidden) { if (e.key === "Escape" && paused) pause(false); return; }
+    if (!$("#over").hidden || !$("#turn").hidden) { if (e.key === "Escape" && paused && !document.querySelector("#over [data-o=contfs]")) pause(false); return; }
     if (state === "run") { if (e.key === "ArrowUp" || e.key === "w") { e.preventDefault(); if (!e.repeat) setLane(-1); } else if (e.key === "ArrowDown" || e.key === "s") { e.preventDefault(); if (!e.repeat) setLane(1); } }
     if (e.key === "Escape" && !$("#vtip").hidden) { voltTip(false); return; }
     if (state === "fight" && Q && (e.key === "h" || e.key === "v")) { voltTip($("#vtip").hidden); return; }
@@ -454,11 +454,12 @@
     if (b.dataset.hi != null) { Q.hi = +b.dataset.hi; paintQ(); if ($("#fight").classList.contains("fit3")) voltTip(true); return; } if (b.id === "fDn") { const f = $("#fq"); f.scrollBy({ top: f.clientHeight * 0.7, behavior: reduce ? "auto" : "smooth" }); return; }
     if (b.id === "volt") { voltTip($("#vtip").hidden); return; } if (b.id === "vx") { voltTip(false); return; }
     if (b.dataset.k) key(b.dataset.k); else if (b.id === "go") check(); else if (b.dataset.ch != null) check(+b.dataset.ch); else if (b.id === "fRead") read(!(Q && Q.read)); else if (b.id === "fBack") read(false);
-    else if (b.dataset.o === "cont") pause(false);
+    else if (b.dataset.o === "contfs") { X.JF.yesFs(); pause(false); } else if (b.dataset.o === "contno") { X.JF.noFs(); pause(false); }
+    else if (b.dataset.o === "cont") { X.JF.full(); pause(false); }
     else if (b.dataset.o === "snd") { sound(!snd, !snd); b.textContent = snd ? "🔊 Sound on" : "🔇 Sound off"; }
-    else if (b.dataset.o === "revive") revive(); else if (b.dataset.o === "again") { drop(); X.JF.ready(); }
+    else if (b.dataset.o === "revive") { X.JF.full(); revive(); } else if (b.dataset.o === "again") { X.JF.full(); drop(); X.JF.ready(); }
     else if (b.dataset.o === "road") X.JF.road(); else if (b.dataset.o === "notes") { JS.flush(); location.href = `chapter-${ci + 1}.html`; }
-    else if (b.dataset.o === "next") X.JF.play(ci, si + 1); else if (b.dataset.o === "map") X.JF.map(ci, false, WIN && WIN.first); else if (b.dataset.o === "share") X.JF.share(WIN);
+    else if (b.dataset.o === "next") { X.JF.full(); X.JF.play(ci, si + 1); }  else if (b.dataset.o === "map") X.JF.map(ci, false, WIN && WIN.first); else if (b.dataset.o === "share") X.JF.share(WIN);
     else if (b.dataset.o === "work") over(`<h2>Full working</h2><p class="dm">Compare with your paper.</p><div class="wks sl" tabindex="0">${WIN.html}</div><div class="btns"><button class="big" data-o="hide">Close</button></div>`), X.JR.fades(); else if (b.dataset.o === "hide") $("#over").hidden = true;
     else if (b.dataset.o === "restart") { const lose = S.rs; if (lose > 0 && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = `Lose this run's ${lose} small coin${lose > 1 ? "s" : ""}? Tap again`; return; } $("#over").hidden = true; startRun(true); draw(); paused = true; X.JF.count(() => { paused = false; last = 0; }, () => pause(true)); }
   });

@@ -54,7 +54,29 @@
     fading = true; f.classList.add("on"); setTimeout(() => { fn(); setTimeout(() => { f.classList.remove("on"); fading = false; }, 60); }, 190);
   }
   const focus = (sel) => { const b = $(sel); if (b) b.focus({ preventScroll: true }); };
-  function full() { if (!touch || document.fullscreenElement) return; try { const el = document.documentElement, r = el.requestFullscreen && el.requestFullscreen({ navigationUI: "hide" }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {})).catch(() => {}); } catch (e) { /* iPhone: stays in the page */ } }
+/* full screen. Only a tap or a key may open it (a browser rule), and the phone's Back leaves it, so a small button comes back
+     whenever the game is not in full screen, a run pauses when it is lost, and the usual buttons open it again on phones.
+     iPhones have no full screen for pages: no button there; opened from the home screen the game already fills the screen. */
+  const FSEL = document.documentElement, fsReq = FSEL.requestFullscreen || FSEL.webkitRequestFullscreen, fsOff = document.exitFullscreen || document.webkitExitFullscreen;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null, app = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, canFs = !!fsReq && !app;
+  let want = touch;   // phones go to full screen by themselves, until the student turns it off (this visit)
+  function setFs(on) {
+    try {
+      const r = on ? fsReq && !fsEl() && fsReq.call(FSEL, { navigationUI: "hide" }) : fsEl() && fsOff.call(document);
+      if (on) { if (r && r.then) r.then(() => { if (touch && screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); }).catch(() => {}); } else if (r && r.catch) r.catch(() => {});
+    } catch (e) { /* not allowed here */ }
+  }
+  function full() { if (want && canFs && !fsEl()) setFs(true); }
+  function toggleFs() { if (!canFs) return; want = !fsEl(); setFs(want); }
+  const fsBtn = (c) => (canFs ? `<button class="fsb ${c || "line"}" data-f="fs" aria-label="Full screen" title="Full screen${touch ? "" : " (F)"}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : "");
+  function fsMark() { G.classList.toggle("nofs", canFs && !fsEl()); const b = $("#over [data-f=fulls]"); if (b) b.setAttribute("aria-checked", !!fsEl()); }
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((n) => document.addEventListener(n, () => { fsMark(); if (fsEl()) return; if (!touch) want = false; lostFs(); }));
+  addEventListener("keydown", (e) => { if (!/^f$/i.test(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return; e.preventDefault(); toggleFs(); }, true);
+  function lostFs() {   // a run never goes on by itself after full screen is lost
+    if (document.hidden) return;
+    if (G.classList.contains("counting")) { const h = hidF; cancelCount(); if (g.state !== "run" && h) h(); }
+    if (g.state === "run" || g.state === "meet") g.pause(true, true);
+  }
 
   /* ---------- opening ---------- */
   function opening() {
@@ -104,7 +126,7 @@
     if (fromPop) cur = "camp"; else nav("camp");
     g.clear(); g.show("title", "s-camp", "camp"); g.quiet(0.7);
     const n = nowCh();
-    $("#camp").innerHTML = bar(`<button class="c-gear" data-f="set" aria-label="Settings">⚙</button><button class="line c-exit" data-f="exit">✕ Exit to course</button>`) + `${news() ? `<p class="c-news top" role="status">${news()}</p>` : ""}<div class="c-logo">${ART.logo()}</div>
+    $("#camp").innerHTML = bar(`${fsBtn("c-gear")}<button class="c-gear" data-f="set" aria-label="Settings">⚙</button><button class="line c-exit" data-f="exit">✕ Exit<span class="x-c"> to course</span></button>`) + `${news() ? `<p class="c-news top" role="status">${news()}</p>` : ""}<div class="c-logo">${ART.logo()}</div>
       <div class="c-go">${news() ? `<p class="c-news" role="status">${news()}</p>` : ""}<button class="c-journey" data-f="map"><span>Journey</span><small>World Map · ${CH.length} chapters</small><small class="c-nx">${prog()[n].open ? `${coins() ? "Continue" : "Start"}: Chapter ${n + 1}` : "No chapter is open yet"}</small></button>
       <div class="c-pl">${[["hall", "Hall of Legends"], ["ward", "Wardrobe"], ["guide", "Guide"]].map(([k, t]) => `<button class="c-p" data-f="place" data-p="${k}">${ic[k]}<span>${t}</span></button>`).join("")}</div></div>`;
     focus("#camp .c-journey");
@@ -139,7 +161,7 @@
   function place(k) { nav("place"); g.show("title", "s-place", "camp"); X.JR.open(k); }
   function settings() {
     const o = $("#over"), sw = (id, t, on) => `<button class="s-sw" data-f="${id}" role="switch" aria-checked="${on}"><span>${t}</span><i></i></button>`;
-    o.innerHTML = `<div class="card st" role="dialog" aria-modal="true" aria-label="Settings"><h2>Settings</h2><div class="btns">${sw("mus", "Music", g.mus)}<label class="s-vol"><span>Music volume</span><input type="range" id="sVol" min="0" max="100" step="5" value="${Math.round(g.vol * 100)}"></label>${sw("sfx", "Sound effects", g.snd)}${document.documentElement.requestFullscreen ? sw("fulls", "Full screen", !!document.fullscreenElement) : ""}${JS.isLec ? `${sw("asstu", "Preview as a student", JS.asStu)}<p class="dm" style="margin:0">Your plays are never counted.</p>` : ""}<button class="big" data-f="close">Done</button></div></div>`;
+    o.innerHTML = `<div class="card st" role="dialog" aria-modal="true" aria-label="Settings"><h2>Settings</h2><div class="btns">${sw("mus", "Music", g.mus)}<label class="s-vol"><span>Music volume</span><input type="range" id="sVol" min="0" max="100" step="5" value="${Math.round(g.vol * 100)}"></label>${sw("sfx", "Sound effects", g.snd)}${canFs ? sw("fulls", touch ? "Full screen" : "Full screen (F)", !!fsEl()) : ""}${JS.isLec ? `${sw("asstu", "Preview as a student", JS.asStu)}<p class="dm" style="margin:0">Your plays are never counted.</p>` : ""}<button class="big" data-f="close">Done</button></div></div>`;
     o.hidden = false; $("#sVol").oninput = (e) => { g.sound(g.snd, g.mus, e.target.value / 100); g.quiet(0.7); }; focus("#over .s-sw");
   }
 
@@ -167,7 +189,7 @@
     if (fromPop) { cur = "map"; } else nav("map");
     g.clear(); g.show("title", "s-map", "none"); g.quiet(0.7);
     sel = open != null ? open : nowCh(); const next = party && CH[sel + 1] ? sel + 1 : sel; if (party) { at = sel; if (prog()[next].open) sel = next; } if (at < 0 || !prog()[at].open) at = sel;
-    $("#mapv").innerHTML = `<div class="r-top"><button class="line" data-f="back">← Camp</button><h2>World Map</h2><span class="c-coin"><span class="ci sm"></span><b>${coins()}</b></span>${JS.isLec ? `<button class="line m-demo" data-f="asstu">${JS.asStu ? "Student view" : "Lecturer view"} ⇄</button>` : ""}</div><div class="m-box" id="mBox"></div><div class="m-info" id="mInfo" aria-live="polite"></div>`;
+    $("#mapv").innerHTML = `<div class="r-top"><button class="line" data-f="back">← Camp</button><h2>World Map</h2><span class="c-coin"><span class="ci sm"></span><b>${coins()}</b></span>${JS.isLec ? `<button class="line m-demo" data-f="asstu">${JS.asStu ? "Student view" : "Lecturer view"} ⇄</button>` : ""}${fsBtn()}</div><div class="m-box" id="mBox"></div><div class="m-info" id="mInfo" aria-live="polite"></div>`;
     info(); paintMap(); focus(`#mBox [data-c="${sel}"]`);
     if (party) { const m = $("#mBox .m-in"), from = at; m.classList.add("party"); g.FX.rank(); const t = document.createElement("div"); t.className = "m-party"; t.innerHTML = `🏰 Castle conquered!<small>${prog()[next].open && next !== from ? `The fog over Chapter ${next + 1} has cleared.` : "Your flag flies over the castle."}</small>`; $("#mapv").appendChild(t); setTimeout(() => t.remove(), 4200); const s2 = sel; putHero(from); if (s2 !== from) setTimeout(() => { if (cur === "map" && sel === s2) choose(s2); }, reduce ? 50 : 2200); }
   }
@@ -219,7 +241,7 @@
     if (fromPop === true) cur = "road"; else nav("road");
     g.clear(); g.show("title", "s-road", "view"); g.quiet(0.7); cancelCount();
     const i = sel, c = CH[i], st = prog()[i], w = g.WS[i], sts = (c.st || []).map((x, k) => { const no = st.open ? JS.station(w, k) : st.lock; return { x, k, no, done: BEST(i, k).done, open: !no, sv: no ? null : g.SAVED(i, k) }; }), nx = sts.findIndex((s) => s.open && !s.done);
-    $("#roadv").innerHTML = `<div class="r-top"><button class="line" data-f="back">← World map</button><h2>Chapter ${i + 1} <small>The road to ${c.boss}'s castle</small></h2><a class="line r-notes" href="chapter-${i + 1}.html">📘 Chapter ${i + 1} notes</a></div>
+    $("#roadv").innerHTML = `<div class="r-top"><button class="line" data-f="back">← World map</button><h2>Chapter ${i + 1} <small>The road to ${c.boss}'s castle</small></h2><a class="line r-notes" href="chapter-${i + 1}.html">📘 Chapter ${i + 1} notes</a>${fsBtn()}</div>
       <div class="r-list">${sts.map(({ x: [pl, key, kind, wk], k, done, open, sv, no }) => {
         const en = EN[key], b = BEST(i, k), stars = b.stars;
         return `<article class="${open ? "" : "fog"}${k === nx ? " nx" : ""}${k ? "" : " st"}"><div class="r-pic">${vign(kind, i, k, open)}${open ? `<svg class="r-en" viewBox="${en.boss ? "-170 -250 340 268" : "-130 -232 260 250"}" aria-hidden="true">${en.svg}</svg>` : '<span class="r-fog"></span><span class="m-lock">🔒</span>'}${k === nx ? `<span class="r-hero">${pic("stand")}</span>` : ""}</div><b>${pl}</b><p>${open ? `<span class="r-e">${en.name}</span><small>${wk}</small>` : `<span>${no === "before" && k ? `Defeat ${EN[c.st[k - 1][1]].name} first` : no}</span>`}</p><p class="r-res">${done ? `${"★".repeat(stars)}${"☆".repeat(3 - stars)}<small>Best ${b.ans + b.path} coins: answers ${b.ans} + path ${b.path}</small>` : open ? (sv ? "In progress" : "Not played yet") : ""}</p>${open ? `<button class="big" data-f="st" data-k="${k}">${sv ? `Continue<small>Question ${sv.leg + 1} · ${sv.hearts} ♥ · ${sv.ans + Math.floor(Math.min(60, sv.bank) / 3)} coins</small>` : done ? "Play again" : "Start"}</button>${sv ? `<button class="r-over" data-f="fresh" data-k="${k}">Start over</button>` : ""}` : '<button class="big" disabled>🔒 Locked</button>'}</article>`;
@@ -237,7 +259,7 @@
     cancelCount(); $("#over").hidden = true; nav("play"); g.clear(); sel = g.ci; const sv = g.SAVED(g.ci, g.si); g.newGame(sv); const A0 = g.STAS[g.ci][g.si], E0 = EN[A0.key]; g.show("ready", "s-ready", "none"); g.quiet(0.5); $("#rdy").innerHTML = "";
     g.turned(() => {
       if (cur !== "play" || g.state !== "ready") return; g.show("ready", "s-ready", "none");
-      const ctl = touch ? `<span class="g-ph"><em></em></span><b>Swipe up or down, or tap ▲ ▼</b>` : `<span class="g-keys"><span class="g-key">↑</span><span class="g-key">↓</span></span><b>Press ↑ ↓, or click above or below the hero</b><span class="g-mouse"></span>`;
+      const ctl = touch ? `<span class="g-ph"><em></em></span><b>Swipe up or down, or tap ▲ ▼</b>` : `<span class="g-keys"><span class="g-key">↑</span><span class="g-key">↓</span></span><b>Press ↑ ↓, or click above or below the hero${canFs ? "<br>F: full screen" : ""}</b><span class="g-mouse"></span>`;
       $("#rdy").innerHTML = `<div class="y-card"><h2>Ready?</h2><p class="y-sub">${A0.place} · ${sv ? `question ${sv.leg + 1} of ${g.S.n}, ${sv.hearts} ♥` : `face ${E0.name}`}</p><div class="y-g"><span class="y-demo" aria-hidden="true"><i></i><i></i><em class="y-ob"></em><em class="y-co"></em>${pic("run")}</span><div class="y-c">${ctl}</div></div><p class="y-f"><span class="ci sm"></span>3 small coins = 1 coin · avoid the obstacles</p><button class="big" data-f="go">${sv ? "Continue" : "Let's go!"}</button><button class="y-back" data-f="back">‹ Back</button></div>`;
       focus("#rdy .big");
     });
@@ -255,10 +277,10 @@
     im.onload = () => { const k = document.createElement("canvas"); k.width = 1080; k.height = 1920; k.getContext("2d").drawImage(im, 0, 0, 1080, 1920); k.toBlob((b) => { if (!b || !$("#shGo")) return; const u = URL.createObjectURL(b), f = new File([b], "INSTRUMENTA-Legends.png", { type: "image/png" }); $(".sh-im").innerHTML = `<img src="${u}" alt="Your card">`; const S = $("#shGo"), D = $("#shSave"); S.disabled = D.disabled = false; S.onclick = async () => { try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], text }); else if (navigator.share) await navigator.share({ text }); else $("#shTip").textContent = "Sharing is not available here. Use Save image."; } catch (e) { /* closed */ } }; D.onclick = () => { const a = document.createElement("a"); a.href = u; a.download = f.name; a.click(); $("#shTip").textContent = "Saved."; }; }, "image/png"); };
     im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(card);
   }
-  let cId = 0, cT = [];
+  let cId = 0, cT = [], hidF = null;
   function cancelCount() { cId++; cT.forEach(clearTimeout); cT = []; $("#cnt").hidden = true; G.classList.remove("counting"); }
   function count(done, hid, atGo) {   // "Ready… Go!"; leaving the page during it goes back to the screen before
-    cancelCount(); const id = cId, c = $("#cnt"), T = (ms, f) => cT.push(setTimeout(() => { if (id !== cId) return; if (document.hidden) { cancelCount(); hid(); return; } f(); }, ms)), say = (t, cls) => { c.className = "cnt"; void c.offsetWidth; c.textContent = t; c.className = "cnt " + cls; c.hidden = false; };
+    cancelCount(); hidF = hid; const id = cId, c = $("#cnt"), T = (ms, f) => cT.push(setTimeout(() => { if (id !== cId) return; if (document.hidden) { cancelCount(); hid(); return; } f(); }, ms)), say = (t, cls) => { c.className = "cnt"; void c.offsetWidth; c.textContent = t; c.className = "cnt " + cls; c.hidden = false; };
     G.classList.add("counting"); say("Ready…", "a"); g.beep(520, 0.14, "triangle", 0.11); T(430, () => g.beep(520, 0.14, "triangle", 0.11));
     T(860, () => { say("Go!", "b"); g.beep(1040, 0.34, "triangle", 0.13); if (atGo) atGo(); }); T(1380, () => { cancelCount(); done(); });
   }
@@ -268,17 +290,17 @@
     if (b.dataset.r && X.JR.click(b)) return true; const f = b.dataset.f; if (b.dataset.c != null) { choose(+b.dataset.c); return true; }
     if (!f) return false; if (f !== "go" && f !== "enter") g.beep(640, 0.06, "sine", 0.04);
     if (f === "enter") enter(); else if (f === "map") go(() => map()); else if (f === "back") { if (cur === "place" && X.JR.guard(() => go(() => camp()))) return true; go(back); } else if (f === "place") go(() => place(b.dataset.p)); else if (f === "road") go(() => { at = sel; road(); });
-    else if (f === "st") station(+b.dataset.k); else if (f === "fresh") station(+b.dataset.k, true); else if (f === "go") letsGo(); else if (f === "set") settings(); else if (f === "close") { $("#over").hidden = true; focus("#camp .c-gear"); }
+    else if (f === "st") station(+b.dataset.k); else if (f === "fresh") station(+b.dataset.k, true); else if (f === "go") letsGo(); else if (f === "set") settings(); else if (f === "close") { $("#over").hidden = true; focus("#camp [data-f=set]"); }
     else if (f === "mus") { g.sound(g.snd, !g.mus); g.quiet(0.7); b.setAttribute("aria-checked", g.mus); } else if (f === "sfx") { g.sound(!g.snd, g.mus); g.quiet(0.7); b.setAttribute("aria-checked", g.snd); }
-    else if (f === "fulls") { const on = !document.fullscreenElement; try { const r = on ? document.documentElement.requestFullscreen() : document.exitFullscreen(); if (r) r.then(() => b.setAttribute("aria-checked", on)).catch(() => {}); } catch (e) { /* not allowed */ } }
+    else if (f === "fulls" || f === "fs") toggleFs();
     else if (f === "asstu") { JS.asStu = !JS.asStu; at = -1; if (cur === "map") map(); else b.setAttribute("aria-checked", JS.asStu); }
     else if (f === "signin") JS.A.signIn(); else if (f === "retry") JS.retry(); else if (f === "reload") location.reload();
-    else if (f === "exit") { JS.flush(); let u = "index.html"; try { const r = new URL(/\/missions\.html/.test(document.referrer) ? sessionStorage.getItem("nmkj-from") || "" : document.referrer); if (r.origin === location.origin && r.pathname !== location.pathname && !/\/missions\.html$/.test(r.pathname)) u = r.href; } catch (e) { /* opened directly */ } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); location.href = u; }
+    else if (f === "exit") { JS.flush(); let u = "index.html"; try { const r = new URL(/\/missions\.html/.test(document.referrer) ? sessionStorage.getItem("nmkj-from") || "" : document.referrer); if (r.origin === location.origin && r.pathname !== location.pathname && !/\/missions\.html$/.test(r.pathname)) u = r.href; } catch (e) { /* opened directly */ } want = false; setFs(false); location.href = u; }
     return true;
   }
   function key(e) {
     if (cur === "open") { if (!$(".o-tap")) return false; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); } return true; }
-    if (!$("#over").hidden && g.state === "title") { if (e.key === "Escape") { $("#over").hidden = true; if (cur === "camp") focus("#camp .c-gear"); } return true; }
+    if (!$("#over").hidden && g.state === "title") { if (e.key === "Escape") { $("#over").hidden = true; if (cur === "camp") focus("#camp [data-f=set]"); } return true; }
     if (cur === "map" && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); choose(clamp(sel + (e.key === "ArrowRight" ? 1 : -1), 0, CH.length - 1)); focus(`#mBox [data-c="${sel}"]`); return true; }
     if (g.state === "title" || g.state === "ready") { if (e.key === "Escape" && cur !== "camp" && !G.classList.contains("counting")) { if (!(cur === "place" && X.JR.guard(() => go(() => camp())))) go(back); } return true; }
     if (G.classList.contains("counting")) { if (e.key === "Escape") g.pause(true); return true; }
@@ -286,7 +308,8 @@
   }
   let rs = 0;
   function resize() { if (cur === "map") { clearTimeout(rs); rs = setTimeout(() => { if (cur === "map") { walkId++; at = prog()[sel].open ? sel : at; paintMap(); } }, 120); } }
-  X.JF = { play, share, shareCard, coins, loaded, drawCamp, camp, map, road, ready, count, cancelCount, click, key, resize, get cur() { return cur; }, get depth() { return depth; } };
+  X.JF = { full, fsBtn, canFs, noFs: () => { want = false; }, yesFs: () => { want = true; full(); }, play, share, shareCard, coins, loaded, drawCamp, camp, map, road, ready, count, cancelCount, click, key, resize, get cur() { return cur; }, get depth() { return depth; } };
+  const hb = $("#bPause"); if (canFs) hb.insertAdjacentHTML("beforebegin", fsBtn("h-btn")); fsMark();
   history.replaceState({ jd: 0 }, ""); opening();
   g.boot(gate, () => { if (cur === "open") opening(); });
   // the account's newer records (another device) arrived: draw the screen again

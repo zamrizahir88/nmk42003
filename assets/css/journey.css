@@ -340,3 +340,11 @@ button.c-me, button.c-coin, button.c-bat { color: inherit; text-align: left; }
 @media (min-width: 1000px) { .wd-tabs { grid-template-columns: repeat(8, auto); } .wd-tabs button { padding: 4px 8px; } }
 @media (max-width: 480px) { .wd-tabs, .gd-tabs { gap: 5px; } .wd-tabs button { font-size: clamp(.78rem, 3.75vw, .9rem); padding: 3px 1px; } .gd-tabs button { font-size: .88rem; } }
 @media (max-height: 420px) and (orientation: landscape) { .wd-tabs { gap: 4px; } .wd-tabs button { min-height: 32px; font-size: .88rem; border-radius: 9px; } }
+
+/* full screen: the button shows only while the game is not in full screen */
+.fsb { display: none; } #game.nofs .fsb { display: inline-grid; place-items: center; flex: none; } .fsb.line { padding: 0; width: 44px; min-height: 40px; } .fsb svg { display: block; } .fsb, .fsb:hover { border-color: var(--gd); color: var(--gd); }
+.s-win .fsb.h-btn, .s-ready .fsb.h-btn { pointer-events: auto; } .counting .fsb { visibility: hidden; }
+@media (max-width: 480px), (max-height: 420px) { #game.nofs .x-c { display: none; } .nofs .h-right { gap: 6px; } .nofs .h-btn { width: 40px; height: 40px; flex: none; } .nofs .h-coin { padding-right: 9px; gap: 6px; min-width: 0; } .nofs .hud { column-gap: 6px; } .nofs .h-hearts { gap: 1px; } .nofs .h-hearts svg { width: 21px; } }
+@media (max-width: 350px) { .nofs .hud { padding-left: 8px; padding-right: 8px; } .nofs .h-hearts svg { width: 18px; } .nofs .h-btn { width: 38px; } .nofs .h-coin { font-size: 1rem; padding-right: 7px; } .nofs .h-coin .ci { width: 26px; height: 26px; } }
+@media (max-height: 420px) and (orientation: landscape) { .btns.fsl { display: grid; grid-template-columns: 1fr 1fr; } .btns.fsl .big { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .nofs .c-bat b { display: none; } }
