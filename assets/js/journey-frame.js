@@ -64,7 +64,7 @@
   // who may play: a message in the game's own style
   let gated = false;
   const GATE = {
-    in: ["Sign in to play", "INSTRUMENTA: Legends is for NMK42003 students. Sign in with your studentmail account.", '<button class="big" data-f="signin">Sign in with Google</button>'],
+    in: ["Sign in to play", "INSTRUMENTA: Legends is for NMK42003 students. Sign in with your studentmail account (lecturers: your UniMAP account).", '<button class="big" data-f="signin">Sign in with Google</button>'],
     wait: ["Almost there", "Finish setting up your account, then the game opens.", ""],
     approve: ["Waiting for approval", "The game opens once your lecturer approves your account.", ""],
     soon: ["Coming soon", "Your lecturer will open INSTRUMENTA: Legends when it's ready.", ""],
@@ -273,7 +273,7 @@
     else if (f === "fulls") { const on = !document.fullscreenElement; try { const r = on ? document.documentElement.requestFullscreen() : document.exitFullscreen(); if (r) r.then(() => b.setAttribute("aria-checked", on)).catch(() => {}); } catch (e) { /* not allowed */ } }
     else if (f === "asstu") { JS.asStu = !JS.asStu; at = -1; if (cur === "map") map(); else b.setAttribute("aria-checked", JS.asStu); }
     else if (f === "signin") JS.A.signIn(); else if (f === "retry") JS.retry(); else if (f === "reload") location.reload();
-    else if (f === "exit") { JS.flush(); let u = "index.html"; try { const r = new URL(document.referrer); if (r.origin === location.origin && r.pathname !== location.pathname) u = r.href; } catch (e) { /* opened directly */ } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); location.href = u; }
+    else if (f === "exit") { JS.flush(); let u = "index.html"; try { const r = new URL(/\/missions\.html/.test(document.referrer) ? sessionStorage.getItem("nmkj-from") || "" : document.referrer); if (r.origin === location.origin && r.pathname !== location.pathname && !/\/missions\.html$/.test(r.pathname)) u = r.href; } catch (e) { /* opened directly */ } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); location.href = u; }
     return true;
   }
   function key(e) {

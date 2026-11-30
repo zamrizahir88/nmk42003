@@ -1039,9 +1039,13 @@
     if (!st.user) { gate(`<p><strong>Sign in to play.</strong> INSTRUMENTA: Legends is for NMK42003 students: sign in with your studentmail account.</p><button type="button" class="btn" id="msIn">Sign in with Google</button>`); $("#msIn").addEventListener("click", () => A.signIn()); return; }
     isLec = A.isAdmin(st.user.email);
     const db = A.db;
-    let released = false;
-    try { const d = await db.collection("meta").doc("missions").get(); released = !!(d.exists && d.data().released); LOCKS = (d.exists && d.data().locks) || {}; PAUSES = (d.exists && d.data().bat && d.data().bat.p) || []; } catch (e) { /* rules not published yet */ }
+    let released = false, game = "";
+    try { const d = await db.collection("meta").doc("missions").get(); released = !!(d.exists && d.data().released); game = (d.exists && d.data().game) || ""; LOCKS = (d.exists && d.data().locks) || {}; PAUSES = (d.exists && d.data().bat && d.data().bat.p) || []; } catch (e) { /* rules not published yet */ }
     A.released = released;
+    // the lecturer's switch (Lecturer Tools > INSTRUMENTA Chapters): the new game (journey.html) for lecturers or for everyone
+    const toNew = isLec ? game === "all" || game === "lec" : released && game === "all";
+    if (toNew) lsSet("nmk-sync-game", game); else { try { localStorage.removeItem("nmk-sync-game"); } catch (e) { /* private mode */ } }
+    if (toNew && !(isLec && /[?&]old=1/.test(location.search))) { try { sessionStorage.setItem("nmkj-from", document.referrer); } catch (e) { /* private mode */ } location.replace(`journey.html${location.search}`); return; }
     if (!isLec && !released) { gate(`<p><strong>INSTRUMENTA: Legends is coming soon.</strong> Your lecturer will open it when it's ready.</p>`); return; }
     if (!isLec && !(st.profile && st.profile.status === "approved")) { gate(`<p><strong>Your account is waiting for approval.</strong> The game opens once your lecturer approves it.</p>`); return; }
     gate(`<p class="small-note">Loading the chapters…</p>`);

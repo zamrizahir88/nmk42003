@@ -97,7 +97,12 @@
       let mi = null; try { const d = await X.A.db.collection("meta").doc("missions").get(); mi = d.exists ? d.data() : {}; } catch (e) { gate("fail", e.code); state = ""; return; }
       if (state !== mine) return;
       X.locks = mi.locks || {}; X.pauses = (mi.bat && mi.bat.p) || []; X.released = !!mi.released;
-      // the lecturer's switch (meta/missions.game): empty = the old game, "lec" = the new game for lecturers, "all" = for everyone
+      // the lecturer's switch (meta/missions.game): empty or "old" = the old game, "lec" = the new game for lecturers, "all" = for everyone
+      const here = X.isLec ? mi.game === "all" || mi.game === "lec" : mi.released && mi.game === "all";   // missions.html comes straight here next time
+      if (here) ls.set("nmk-sync-game", mi.game); else { try { localStorage.removeItem("nmk-sync-game"); } catch (e) { /* private window */ } }
+      // missions.html came here from memory, but the old game is open again: back to it
+      let auto = ""; try { auto = sessionStorage.getItem("nmkj-auto"); sessionStorage.removeItem("nmkj-auto"); } catch (e) { /* private window */ }
+      if (auto && !here) { location.replace(`missions.html${location.search}`); return; }
       if (!X.isLec && !mi.released) { gate("soon"); return; }
       if (!X.isLec && mi.game !== "all") { gate("old"); return; }
       try {

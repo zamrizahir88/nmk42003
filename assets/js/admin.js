@@ -163,6 +163,9 @@
      Firestore missions/world{N}; the rules let only lecturers, or students after release, read it.
      Locks: meta/missions.locks { "world1": true (the whole chapter), "w1-s3": true (one station) }. The game already
      reads meta/missions when it opens, so a lock costs students no extra reads; it shows at their next opening.
+     Which game opens: meta/missions.game "old" (or empty) = the old game (missions.html), "lec" = the new game (journey.html)
+     for lecturers, "all" = for everyone. missions.html sends people to the right one, so every link stays the same; both games
+     use the same records, so going back is one tap.
      A lock only hides a station in the game: the chapter file can still be read by approved students, so a chapter
      that must stay secret is deleted (or not uploaded) instead. */
   let ms = null, msMsg = "", msDel = null, todaySes = null;
@@ -178,7 +181,7 @@
   async function loadMissions() {
     try {
       const [m, q] = await Promise.all([db.collection("meta").doc("missions").get(), db.collection("missions").get()]);
-      ms = { released: !!(m.exists && m.data().released), at: m.exists ? m.data().updatedAt : null, locks: (m.exists && m.data().locks) || {}, bat: (m.exists && m.data().bat) || { p: [] },
+      ms = { released: !!(m.exists && m.data().released), at: m.exists ? m.data().updatedAt : null, game: (m.exists && m.data().game) || "old", locks: (m.exists && m.data().locks) || {}, bat: (m.exists && m.data().bat) || { p: [] },
         worlds: q.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => a.world - b.world) };
     } catch (e) { ms = { err: e.code || String(e) }; }
     if (tab === "missions") draw();
@@ -200,7 +203,7 @@
           <p class="ms-row2"><button type="button" class="btn" data-mdelyes="${esc(w.id)}">Delete</button> <button type="button" class="btn ghost" data-mdelno>Cancel</button></p></div></td></tr>` : ""}`;
     }).join("");
     return `<div class="adm-sum"><div><strong>${ms.released ? "On" : "Off"}</strong><span>released to students</span></div><div><strong>${ms.worlds.length}</strong><span>chapters uploaded</span></div><div><strong>${nLocked}</strong><span>locked</span></div><div><strong>${played}</strong><span>students have played</span></div></div>
-      <div class="ms-adm"><label class="ms-rel"><input type="checkbox" data-mrel${ms.released ? " checked" : ""}> <span><strong>Release INSTRUMENTA: Legends (Missions) to students</strong><br><small>Off: only lecturers can open the Missions page (to test). On: signed-in, approved students can play, and Missions appears in their account menu. Each chapter still opens in the week it is lectured. Upload one file per chapter (three stations each; the third is the boss).</small></span></label>
+      <div class="ms-adm">${gameBox()}<label class="ms-rel"><input type="checkbox" data-mrel${ms.released ? " checked" : ""}> <span><strong>Release INSTRUMENTA: Legends (Missions) to students</strong><br><small>Off: only lecturers can open the Missions page (to test). On: signed-in, approved students can play, and Missions appears in their account menu. Each chapter still opens in the week it is lectured. Upload one file per chapter (three stations each; the third is the boss).</small></span></label>
         ${(() => { const p = (ms.bat && ms.bat.p) || [], cur = p.length && !p[p.length - 1].b ? p[p.length - 1] : null;
           return `<label class="ms-rel"><input type="checkbox" data-mbat${cur ? " checked" : ""}> <span><strong>⏸ Pause batteries</strong><br><small>For exam weeks and the semester break: while this is on, nobody's battery runs down, and students see “⏸ Paused”. Turn it off when the game should count again.${cur ? ` Paused since ${esc(fmt(cur.a))}.` : ""}</small></span></label>`; })()}
         <p class="ms-amsg small-note" aria-live="polite">${esc(msMsg)}</p>
@@ -209,6 +212,23 @@
         ${ms.worlds.length ? `<div class="adm-scroll"><table class="adm ms-ltab"><thead><tr><th>Chapter / station</th><th>For students</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="adm-empty">No stations uploaded yet.</p>`}
         <p><label class="btn ghost">Upload a mission file (.js)<input type="file" accept=".js,text/javascript" data-mup hidden></label> <a class="btn ghost" href="missions.html">Open INSTRUMENTA ›</a></p>
         <p class="small-note">Uploading a chapter again replaces it (its locks stay). Students keep their coins and stars.</p></div>`;
+  }
+  // which game opens (one write per change); "everyone", and going back from it, ask first
+  const GAMES = [["old", "Old game", "Everyone plays the old INSTRUMENTA."], ["lec", "New game for lecturers", "Lecturers get the new game from every INSTRUMENTA link. Students keep the old one."], ["all", "New game for everyone", "Students and lecturers get the new game from every INSTRUMENTA link."]];
+  let msAsk = "";
+  function gameBox() {
+    const ask = msAsk === "all" ? ["Open the new game for all students?", "Students see it the next time they open INSTRUMENTA. Their coins, stars, bosses and battles in progress carry over, and you can go back at any time.", "Open the new game"]
+      : ["Take students back to the old game?", "Students get the old game the next time they open INSTRUMENTA. They keep their coins (with their path coins), stars and bosses, and a battle in progress can be continued.", "Yes, go back"];
+    return `<fieldset class="ms-game"><legend>Which Game Opens</legend>${GAMES.map(([k, t, d]) => `<label class="ms-rel${ms.game === k ? " on" : ""}"><input type="radio" name="msGame" data-mgame="${k}"${(msAsk || ms.game) === k ? " checked" : ""}> <span><strong>${t}</strong>${ms.game === k ? ` <em class="ms-now">Now</em>` : ""}<br><small>${d}</small></span></label>`).join("")}
+      ${msAsk ? `<div class="callout warn" role="alertdialog" aria-label="${ask[0]}"><strong>${ask[0]}</strong>${ask[1]}${msAsk === "all" && !ms.released ? " The release below is off, so students still can't play until you turn it on." : ""}
+        <p class="ms-row2"><button type="button" class="btn" data-mgyes="${msAsk}">${ask[2]}</button> <button type="button" class="btn ghost" data-mgno>Cancel</button></p></div>` : ""}
+      <p class="small-note">Students keep their results whichever game is open. Open one yourself: <a href="journey.html">new game ›</a> · <a href="missions.html?old=1">old game ›</a></p></fieldset>`;
+  }
+  function setGame(k) {
+    host.querySelectorAll("[data-mgame], [data-mgyes], [data-mgno]").forEach((x) => { x.disabled = true; });
+    db.collection("meta").doc("missions").set({ game: k, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), by: A.state.user.email.toLowerCase() }, { merge: true })
+      .then(() => { ms.game = k; msAsk = ""; msMsg = k === "all" ? "The new game is open for everyone." : k === "lec" ? "The new game is open for lecturers. Students have the old game." : "The old game is open for everyone."; draw(); })
+      .catch((ex) => { msAsk = ""; msMsg = `Could not save (${ex.code || ex}).`; draw(); });
   }
   // one write per tap: meta/missions.locks.{key}
   function setLock(key, on, box) {
@@ -306,6 +326,8 @@
     else if (b.dataset.no && confirm("Remove this student's access?")) setStatus(b.dataset.no, "rejected");
     else if (b.dataset.csv) csv(b.dataset.csv);
     else if (b.hasAttribute("data-reload")) load();
+    else if (b.dataset.mgyes) setGame(b.dataset.mgyes);
+    else if (b.hasAttribute("data-mgno")) { msAsk = ""; draw(); }
     else if (b.dataset.mdel) { msDel = b.dataset.mdel; draw(); }
     else if (b.hasAttribute("data-mdelno")) { msDel = null; draw(); }
     else if (b.dataset.mdelyes) deleteChapter(b.dataset.mdelyes, b);
@@ -316,6 +338,7 @@
     if (e.target.matches("[data-sort]")) { sortBy = e.target.value; draw(); }
     if (e.target.matches("[data-sem]")) { sem = e.target.value; draw(); }
     if (e.target.matches("[data-stop]")) { stopFilter = e.target.value; draw(); }
+    if (e.target.matches("[data-mgame]")) { const k = e.target.dataset.mgame; msMsg = ""; if (k === ms.game) { msAsk = ""; draw(); } else if (k === "all" || ms.game === "all") { msAsk = k; draw(); const y = host.querySelector("[data-mgyes]"); if (y) y.focus(); } else setGame(k); return; }
     if (e.target.matches("[data-mup]") && e.target.files[0]) uploadMissions(e.target.files[0]);
     if (e.target.matches("[data-mlock]")) setLock(e.target.dataset.mlock, e.target.checked, e.target);
     if (e.target.matches("[data-mbat]")) {

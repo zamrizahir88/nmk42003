@@ -194,3 +194,6 @@ table.adm { width: 100%; border-collapse: collapse; font-size: .9rem; font-varia
   body.hm-printing .hm, body.hm-printing .hm-key i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body.hm-printing .bd-name { border: 0; background: none; padding: 0; font: inherit; color: #000; }
 }
+/* Lecturer Tools: which INSTRUMENTA opens */
+.ms-game { border: 1px solid var(--rule); border-radius: var(--r-md); padding: 6px 14px 12px; margin: 0 0 12px; display: grid; gap: 8px; min-width: 0; } .ms-game legend { font: 600 1.05rem var(--serif); padding: 0 6px; } .ms-game .ms-rel { cursor: pointer; } .ms-game input { flex: none; } .ms-game .ms-rel input { flex: none; } .ms-game .ms-rel.on { border-color: var(--teal); background: var(--teal-soft); } .ms-game .small-note { margin: 2px 0 0; } .ms-game .callout { margin: 0; }
+.ms-now { font-style: normal; font-size: .78rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--teal); color: var(--surface); white-space: nowrap; }
