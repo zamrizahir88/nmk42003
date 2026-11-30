@@ -44,11 +44,11 @@
 
   /* ---------- saved progress ---------- */
   const best = () => parse(lsGet("nmk-missions"), {}) || {};
-  const totalCoins = () => Object.values(best()).reduce((s, r) => s + (r.c || 0), 0);
+  const totalCoins = () => Object.values(best()).reduce((s, r) => s + (r.c || 0) + (r.p || 0), 0);   // p: path coins from the Journey
   function saveBest(w, m, r) {
     const all = best(), old = all[m.id] || {};
     all[m.id] = { t: m.title, w: w.world, c: Math.max(old.c || 0, r.c), s: Math.max(old.s || 0, r.s), at: old.c >= r.c ? old.at : new Date().toISOString(),
-      ...(m.boss ? { boss: 1 } : {}), n: (old.n || 0) + 1 };
+      ...(old.p ? { p: old.p, pt: old.pt } : {}), ...(m.boss ? { boss: 1 } : {}), n: (old.n || 0) + 1 };
     lsSet("nmk-missions", JSON.stringify(all));
     if (!isLec) document.dispatchEvent(new CustomEvent("nmk:store", { detail: "nmk-missions" }));
   }
@@ -682,7 +682,8 @@
     const m0 = w.missions[mi], saved = cont ? saveOf(m0) : null, seed = saved ? saved.seed : Math.floor(Math.random() * 2147483646) + 1;
     const m = m0, v = m.make(seeded(seed)), steps = stepsOf(m, seed), E = enemyOf(m), boss = E.boss;
     const HEARTS = boss ? 5 : 4, rk0 = ART.rankOf(totalCoins()), sc = (E.scale || 1) * 0.86;
-    let i = 0, tries = 0, coins = 0, firstTry = 0, hearts = HEARTS, done = false, busy = false, tipLayer = null;
+    let i = 0, tries = 0, coins = 0, firstTry = 0, hearts = HEARTS, done = false, jx = saved && saved.j ? { j: saved.j } : {},   // jx: what the Journey keeps in a try (Continue there later)
+      busy = false, tipLayer = null;
     // the battery before this battle (for the charge animation), the combo, the boss's second phase, the last taunt
     const bat0 = bat(); let combo = 0, phase2 = false, taunted = false, tauntN = Math.floor(Math.random() * 5);
     const got = [], timers = [];
@@ -693,7 +694,7 @@
       unsent++;
       const send = push ? true : unsent >= 3 ? "soon" : false;
       if (send) unsent = 0;
-      putSave(m.id, { w: w.world, seed, n: steps.length, i, tries, coins, firstTry, hearts, got }, send);
+      putSave(m.id, { w: w.world, seed, n: steps.length, i, tries, coins, firstTry, hearts, got, ...jx }, send);
     };
     const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); return t; };
     teardown.push(() => timers.forEach(clearTimeout));
@@ -942,7 +943,7 @@
       later(() => { replay(H, "cheer", 2100); SFX.win(); scene.classList.remove("finale"); }, 700);
       later(() => flyCoins(Math.max(3, Math.min(10, Math.round(coins / 8)))), 900);
       later(chargeUp, 2300);
-      const st = firstTry === steps.length ? 3 : firstTry >= steps.length - 1 ? 2 : 1;
+      const st = jx.j && jx.j.rev ? 1 : firstTry === steps.length ? 3 : firstTry >= steps.length - 1 ? 2 : 1;
       const bonus = (st === 3 ? 10 : 0) + (boss ? 50 : 0), total = coins + bonus;
       const before = best()[m.id];
       saveBest(w, m, { c: total, s: st });
