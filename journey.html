@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1430">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>try { sessionStorage.setItem("nmk-sync-reloaded", "1"); } catch (e) { /* private window */ }</script><!-- the game redraws itself when the account has newer records, so the page is never reloaded -->
+<title>INSTRUMENTA: Legends | NMK42003 Instrumentation</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e6e'/%3E%3Cpath d='M4 20h6l3-10 4 14 3-8h8' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Exo+2:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/account.css?v=3011301">
+<link rel="stylesheet" href="assets/css/game.css?v=3011301">
+<link rel="stylesheet" href="assets/css/journey.css?v=3011301">
+</head>
+<body>
+<div id="game" class="s-title">
+  <canvas id="cv" aria-label="The journey: the hero runs along a path with three lanes"></canvas>
+  <div class="vig" aria-hidden="true"></div>
+  <div class="hud" id="hud">
+    <div class="h-hearts" id="hearts" aria-live="polite"></div>
+    <div class="h-road" id="road" aria-hidden="true"><span class="rd"><i id="rdFill"></i></span><b class="rd-e" style="left:100%">🏰</b><b class="rd-m" style="left:33.3%"></b><b class="rd-m" style="left:66.6%"></b><b class="rd-h" id="rdHero"></b></div>
+    <div class="h-right"><div class="h-coin" id="coin" aria-live="polite"><span class="ci"></span><b id="coinN">0</b></div><button class="h-btn" id="bPause" aria-label="Pause">Ⅱ</button></div>
+  </div>
+  <div class="steer" id="steer"><button id="bUp" aria-label="Lane up">▲</button><button id="bDn" aria-label="Lane down">▼</button></div>
+  <button class="volt" id="volt"><svg viewBox="-34 -38 68 64" aria-hidden="true"></svg><span class="v-tag">Tap me for a hint!</span></button>
+  <div class="vtip" id="vtip" role="dialog" aria-label="Volt's hint" hidden></div>
+  <div class="say" id="say" hidden aria-live="polite"></div>
+  <div class="banner" id="banner" aria-live="polite"></div>
+  <section class="fight" id="fight" aria-label="Question"></section>
+  <section class="open" id="open" aria-label="Opening"></section>
+  <section class="camp" id="camp" aria-label="Camp"></section>
+  <section class="rdy" id="rdy" aria-label="Ready"></section>
+  <section class="win" id="win" hidden aria-label="Result"></section>
+  <section class="mapv" id="mapv" aria-label="World map"></section>
+  <section class="roadv" id="roadv" aria-label="Chapter road"></section>
+  <section class="placev" id="placev" aria-label="Place"></section>
+  <div class="cnt" id="cnt" hidden aria-live="assertive"></div>
+  <div class="fade" id="fade" aria-hidden="true"></div>
+  <section class="over" id="over" hidden></section>
+  <section class="turn" id="turn" hidden></section>
+</div>
+<script src="assets/js/data.js?v=3011301"></script>
+<script src="assets/js/schedule.js?v=3011301"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
+<script src="assets/js/game.js?v=3011301" defer></script>
+<script src="assets/js/account.js?v=3011301" defer></script>
+<script src="assets/js/legends-art.js?v=3011301" defer></script>
+<script src="assets/js/legends-music.js?v=3011301" defer></script>
+<script src="assets/js/journey-art.js?v=3011301" defer></script>
+<script src="assets/js/journey-store.js?v=3011301" defer></script>
+<script src="assets/js/journey.js?v=3011301" defer></script>
+<script src="assets/js/journey-rooms.js?v=3011301" defer></script>
+<script src="assets/js/journey-frame.js?v=3011301" defer></script>
+</body>
+</html>
