@@ -363,7 +363,8 @@
     }
     /* in a group */
     function groupView(g) {
-      const lead = g.leader === me.m, open = beforeDue() || ["amend", "approved"].includes(g.status), n = g.memberM.length;
+      const lead = g.leader === me.m, returned = g.status === "forming" && !!g.review,   // a reviewed proposal the group took back to edit: the deadline does not lock it
+        open = beforeDue() || returned || ["amend", "approved"].includes(g.status), n = g.memberM.length;
       const team = open && ["forming", "amend"].includes(g.status);   // members change only while the proposal is being written
       const members = g.memberM.map((m) => `<li><strong>${esc(nameOf(m))}</strong>${m === g.leader ? ' <span class="pj-tag">Created the group</span>' : ""}${m === me.m ? ' <span class="pj-tag me">You</span>' : ""} <small>${esc(m)}${secOf(m) ? ` · ${esc(secOf(m))} lab` : ""}</small>
         ${team && m !== me.m && lead ? `<button type="button" class="pj-x" data-remove="${esc(m)}" aria-label="Remove ${esc(nameOf(m))} from the group">Remove</button>` : ""}</li>`).join("");
@@ -388,7 +389,7 @@
         body = `<div class="pj-card"><p><strong>Submitted ${esc(when(g.submittedAt))}.</strong> Your lecturer will review it and approve it or ask for an amendment. You'll see it here and in the 🔔 bell.</p>${proposalView(g.proposal, g)}
           ${beforeDue() ? `<p class="pj-row"><button type="button" class="btn ghost small" data-edit>Edit the proposal</button></p><p class="small-note">Editing takes it back from the review queue until you submit again.</p>` : ""}</div>`;
       } else if (open) {
-        body = `${g.status === "amend" ? `<div class="pj-card warn"><p><strong>Your lecturer asks for an amendment:</strong></p><p class="pj-note">“${esc(g.review && g.review.note)}”</p><p class="small-note">Change the proposal below, then submit it again.</p></div>` : ""}${form(g)}`;
+        body = `${g.status === "amend" ? `<div class="pj-card warn"><p><strong>Your lecturer asks for an amendment:</strong></p><p class="pj-note">“${esc(g.review && g.review.note)}”</p><p class="small-note">Change the proposal below, then submit it again.</p></div>` : returned ? `<div class="pj-card warn"><p><strong>Your proposal is not submitted now.</strong> Your group took it back to edit. Finish your changes, then submit it again.</p></div>` : ""}${form(g)}`;
       } else body = `<p class="pj-warn">The deadline has passed. Please see your lecturer.</p>`;
       return head + body + timeline(g);
     }

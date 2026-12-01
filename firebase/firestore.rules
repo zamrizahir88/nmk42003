@@ -280,7 +280,8 @@ service cloud.firestore {
         && !n.diff(o).affectedKeys().hasAny(['semester', 'semKey', 'no', 'review', 'approvedAt', 'createdAt', 'ai'])
         && o.memberM.hasAll(n.memberM) && n.memberM.size() + n.inviteM.size() <= 4 && n.leader in n.memberM
         && ((n.memberM == o.memberM && n.inviteM == o.inviteM) || o.status in ['forming', 'amend'])
-        && (pjBeforeDue() || o.status in ['amend', 'approved'])
+        // After the deadline: only a group whose proposal a lecturer has already reviewed (also when it took it back to edit).
+        && (pjBeforeDue() || o.status in ['amend', 'approved'] || (o.status == 'forming' && o.get('review', null) != null))
         && (o.status == 'approved'
           ? (n.status == 'submitted' && n.memberM == o.memberM && n.inviteM == o.inviteM)
           : (n.status in ['forming', 'submitted'] || n.status == o.status));
