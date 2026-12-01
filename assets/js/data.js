@@ -130,7 +130,8 @@ const COURSE = {
       summary: "Turn a potentiometer into an angle sensor: power it safely, read the ESP32's ADC, calibrate it against a protractor with a straight-line fit, and show the angle on a phone and a web page." },
     { no: 3, title: "Lab 3: Smart Sensors", weeks: "Week 5", openEnded: true, co: "CO3", page: "lab-3.html",
       summary: "Read RFID cards with a phone and with an RC522 reader on the ESP32, show text on an I2C 16 × 4 LCD, and merge the two into a standalone card reader and a security system." },
-    { no: 4, title: "Lab 4: Local Data Acquisition (DAQ)", weeks: "Week 11", openEnded: false, co: "CO3" },
+    { no: 4, title: "Lab 4: Local Data Acquisition (DAQ)", weeks: "Week 11", openEnded: false, co: "CO3", page: "lab-4.html",
+      summary: "Send a tank level sensor's readings from the ESP32 to Microsoft Excel with Data Streamer, calibrate it with a multimeter, record and plot the data, and build a level recorder with an alarm." },
     { no: 5, title: "Lab 5: Cloud Storage and IoT Instrumentation", weeks: "Week 13", openEnded: false, co: "CO3" }
   ],
 

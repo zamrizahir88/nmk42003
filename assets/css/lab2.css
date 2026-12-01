@@ -257,3 +257,4 @@ details.fold[open] details.fold:not([open]) .fold-h::after { content: "Show ▾"
 .xl-form input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .xl-out .callout { margin: 8px 0 0; }
 .xl-out p { margin: 6px 0 0; }
+.flow a { align-content: start; }

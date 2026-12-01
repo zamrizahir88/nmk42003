@@ -21,7 +21,7 @@
     3: ["P4, mechanism: read an RFID card/tag UID with an NFC phone, interface the ESP32 to the RC522 and show the UID on the LCD.",
       "No attempt, or completely off-task.", "Fails with the NFC phone and the UID; struggles to interface the RC522; no UID on the LCD.", "Significant issues getting the UID; RC522 interfaced with substantial deviations; UID on the LCD with some errors.",
       "Noticeable difficulty getting the UID (needs corrections); RC522 with some errors, but the UID shows on the LCD.", "Gets the UID with minor issues; RC522 with minor errors; UID on the LCD with reasonable accuracy.", "Gets the UID accurately; RC522 interfaced flawlessly; UID on the LCD with precision."],
-    4: ["P4, mechanism: set up the angle sensor with the ESP32, read the data and store it in Excel with Data Streamer.",
+    4: ["P4, mechanism: set up the level sensor with the ESP32, read the data and store it in Excel with Data Streamer.",
       "No attempt to acquire or store the sensor data in Excel.", "Minimal progress: fails to connect the sensor, set up Excel or record the data.", "Partly done: sensor connected, but significant errors in acquisition or the Excel setup.",
       "Sensor connected and data recorded in Excel, with minor issues in configuration or accuracy.", "Flawless: sensor connected, Excel set up, data acquired and stored without errors."],
     5: ["Assessed by the Lab 5 lecturer: key in the total only."]

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 4: Local Data Acquisition (DAQ) | NMK42003 Instrumentation</title>
+  <meta name="description" content="Lab 4 virtual lab: send a tank level sensor's readings from the ESP32 to Excel with Data Streamer, calibrate, record and plot the data.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=1201240">
+  <link rel="stylesheet" href="assets/css/assistant.css?v=1201240">
+  <link rel="stylesheet" href="assets/css/account.css?v=1201240">
+  <link rel="stylesheet" href="assets/css/game.css?v=1201240">
+  <link rel="stylesheet" href="assets/css/lab.css?v=1201240">
+  <link rel="stylesheet" href="assets/css/lab1.css?v=1201240">
+  <link rel="stylesheet" href="assets/css/lab2.css?v=1201240">
+  <link rel="stylesheet" href="assets/css/lab4.css?v=1201240">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b6e6e">
+  <link rel="apple-touch-icon" href="assets/img/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="NMK42003">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e6e'/%3E%3Cpath d='M4 20h6l3-10 4 14 3-8h8' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("nmk-theme");
+        if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-code">NMK42003</span>
+        <span class="brand-name">Instrumentation</span>
+      </a>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="nav">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="assessment.html">Assessment</a>
+        <a href="chapters.html">Chapters</a>
+        <a href="labs.html">Laboratory experiments</a>
+      </nav>
+      <button class="icon-btn" id="themeBtn" aria-label="Switch to dark mode">
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap chapter-hero">
+      <a class="crumb" href="labs.html">Back to all labs</a>
+      <div class="chapter-no">Lab 4 · Virtual lab</div>
+      <h1 id="chTitle">Local Data Acquisition (DAQ)</h1>
+      <p class="lab-sub">Tank Level Data Logger</p>
+      <div class="topic-meta" id="chMeta"></div>
+      <div class="authors" id="chAuthors"></div>
+      <p class="lab-lead">Plan and rehearse the whole of Lab 4 here before you come to the lab. You'll send a sensor's readings from the ESP32 to Microsoft Excel, calibrate the sensor with a multimeter, and record the data and plot it. The 10 kΩ variable resistor from Lab 2 plays the part of a water tank's level sensor.</p>
+      <div class="goals">
+        <h2>Objectives</h2>
+        <ul>
+          <li>send sensor data from the ESP32 to Microsoft Excel through the USB cable</li>
+          <li>calibrate a level sensor with a multimeter and obtain its straight-line equation</li>
+          <li>record the data in a CSV file and plot it in Excel</li>
+          <li>build a tank level data logger with an alarm</li>
+        </ul>
+      </div>
+      <p class="lab-how">This is a simulation: nothing here talks to a real board or to your own Excel. The Excel screens you can click are drawn for practice and are marked <strong>Simulation</strong>; the pictures beside them are real. In the lab you'll do the same steps on the real ESP32 and in the real Excel.</p>
+      <p class="gate-note" id="gateNote"><span aria-hidden="true">🔒</span> <span>The <strong>Lab Task</strong> and <strong>My Lab Plan</strong> unlock when you pass the <a href="#exercises">Pre-Lab Check</a> quiz with at least <strong>7 out of 10</strong>.</span></p>
+      <noscript><div class="callout warn"><strong>JavaScript is off</strong>The virtual lab on this page needs JavaScript. Turn it on, or use the lab sheet on URLearn.</div></noscript>
+    </div>
+
+    <nav class="lab-nav steps" aria-label="Lab sections">
+      <div class="wrap">
+        <a href="#kit" title="Before You Start"><span class="sb-s" aria-hidden="true">Start</span><span class="sb-l">Before You Start</span></a>
+        <a href="#l1" title="Lesson 1: Numbers to Excel"><span class="sb-s" aria-hidden="true">1</span><span class="sb-l">Lesson 1: Numbers to Excel</span></a>
+        <a href="#l2" title="Lesson 2: The Sensor"><span class="sb-s" aria-hidden="true">2</span><span class="sb-l">Lesson 2: The Sensor</span></a>
+        <a href="#l3" title="Lesson 3: Calibrate"><span class="sb-s" aria-hidden="true">3</span><span class="sb-l">Lesson 3: Calibrate</span></a>
+        <a href="#l4" title="Lesson 4: Record"><span class="sb-s" aria-hidden="true">4</span><span class="sb-l">Lesson 4: Record</span></a>
+        <a href="#exercises" title="Pre-Lab Check"><span class="sb-s" aria-hidden="true">Check</span><span class="sb-l">Pre-Lab Check</span></a>
+        <a href="#labtask" id="taskNav" title="Lab Task (locked)"><span class="sb-s" aria-hidden="true">Task</span><span class="sb-l">Lab Task</span><span class="sb-k"> 🔒<span class="vh"> locked</span></span></a>
+        <a href="#review" title="Lab 4 Review"><span class="sb-s" aria-hidden="true">Review</span><span class="sb-l">Lab 4 Review</span></a>
+      </div>
+      <p class="sb-cap" aria-hidden="true"></p>
+    </nav>
+
+    <section class="lab-group" id="kit" aria-labelledby="kit-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="kit-h">Before You Start</h2>
+          <p>What to bring, the order of the work, and the one rule that prevents most problems in this lab.</p>
+          <ul class="toc-chips" id="kitToc"></ul>
+        </div>
+        <div id="kitList"></div>
+      </div>
+    </section>
+
+    <section class="lab-group" id="l1" aria-labelledby="l1-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="l1-h">Lesson 1: Sending Numbers to Excel</h2>
+          <div class="goal4"><strong>Goal</strong> The ESP32 counts 1, 2, 3, … and the numbers appear in Excel. No sensor is needed yet, so any problem must come from the computer and not from your wiring.</div>
+          <ul class="toc-chips" id="l1Toc"></ul>
+        </div>
+        <div id="l1List"></div>
+      </div>
+    </section>
+
+    <section class="lab-group" id="l2" aria-labelledby="l2-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="l2-h">Lesson 2: Connecting the Tank Level Sensor</h2>
+          <div class="goal4"><strong>Goal</strong> Read the sensor with the ESP32 and send two channels: the time and the ADC count.</div>
+          <ul class="toc-chips" id="l2Toc"></ul>
+        </div>
+        <div id="l2List"></div>
+      </div>
+    </section>
+
+    <section class="lab-group" id="l3" aria-labelledby="l3-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="l3-h">Lesson 3: Calibrating the Sensor</h2>
+          <div class="goal4"><strong>Goal</strong> Find the equation that turns the ADC count into the tank level in %. The method is the same as in Lab 2, but the multimeter replaces the protractor.</div>
+          <ul class="toc-chips" id="l3Toc"></ul>
+        </div>
+        <div id="l3List"></div>
+      </div>
+    </section>
+
+    <section class="lab-group" id="l4" aria-labelledby="l4-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="l4-h">Lesson 4: Recording and Plotting the Level</h2>
+          <div class="goal4"><strong>Goal</strong> Send time, ADC count and level to Excel, record them in a CSV file and draw the level against time.</div>
+          <ul class="toc-chips" id="l4Toc"></ul>
+        </div>
+        <div id="l4List"></div>
+      </div>
+    </section>
+
+
+    <section class="lab-group" id="exercises" aria-labelledby="exercises-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="exercises-h">Pre-Lab Check</h2>
+          <p>Ten questions, one at a time. Pick an answer and the next question comes up. When all 10 are answered, press <strong>Submit</strong>. Score at least <strong>7 out of 10</strong> to unlock the Lab Task. Each new attempt gets a new random set of questions.</p>
+        </div>
+        <div id="quizBox"></div>
+      </div>
+    </section>
+
+    <section class="lab-group" id="labtask" aria-labelledby="labtask-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="labtask-h">Lab Task</h2>
+          <p>The task you build on your own and show in the lab, and the plan you bring with you.</p>
+        </div>
+        <div class="lock-card" id="taskLock" role="region" aria-labelledby="lock-h">
+          <div class="lock-ico" aria-hidden="true">🔒</div>
+          <div>
+            <h3 id="lock-h">Complete the Pre-Lab Check First</h3>
+            <p>Score at least <strong>7 out of 10</strong> in the Pre-Lab Check quiz to unlock the Lab Task and My Lab Plan.</p>
+            <a class="btn" href="#exercises">Go to the Pre-Lab Check</a>
+          </div>
+        </div>
+        <div id="taskList" hidden></div>
+      </div>
+    </section>
+
+    <section class="lab-group" id="review" aria-labelledby="review-h">
+      <div class="wrap">
+        <div class="group-head">
+          <h2 id="review-h">Lab 4 Review</h2>
+          <p>Five exercises that bring the whole lab together: the level from a voltage and from the ADC count, the calibration line, the rows of a recording and the time in an alarm. Type or choose your answers and press <strong>Check answers</strong>. Each wrong try unlocks a hint, and when all your answers are correct the full working appears. Swipe left or right, or use the arrows, to move between exercises.</p>
+        </div>
+        <div id="exList"></div>
+        <nav class="pager" aria-label="Labs" id="chPager"></nav>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="footer"></footer>
+
+  <script src="assets/js/data.js?v=1201240"></script>
+
+  <script src="assets/js/schedule.js?v=1201240"></script>
+  <script src="assets/js/main.js?v=1201240"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
+  <script src="assets/js/game.js?v=1201240" defer></script>
+  <script src="assets/js/account.js?v=1201240" defer></script>
+  <script src="assets/js/assistant.js?v=1201240" defer></script>
+  <script src="assets/js/ink.js?v=1201240" defer></script>
+  <script src="assets/js/lab.js?v=1201240"></script>
+  <script src="assets/js/labkit.js?v=1201240"></script>
+  <script src="assets/js/lab4.js?v=1201240"></script>
+</body>
+</html>

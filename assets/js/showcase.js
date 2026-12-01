@@ -44,7 +44,7 @@
       <ul class="tr-words">${L.map((x, i) => `<li style="--i:${i}"><b>${x.k}</b>${x.w.slice(1)}</li>`).join("")}</ul>
       <div class="tr-cta"><button type="button" class="tr-btn big" data-go="try">Try it now</button><button type="button" class="tr-btn big line" data-go="name">How it works</button></div>
       <p class="tr-meta">${esc(COURSE.code)} ${esc(COURSE.name)} · ${esc(COURSE.faculty || "")} · ${esc(COURSE.university)}</p></div>`;
-  const facts = () => `<ul class="tr-facts"><li><b>7</b>interactive chapters</li><li><b>${N}</b>exercises with hints</li><li><b>3</b>virtual labs</li><li><b>0</b>marks from points or ranks</li></ul>`;
+  const facts = () => `<ul class="tr-facts"><li><b>7</b>interactive chapters</li><li><b>${N}</b>exercises with hints</li><li><b>4</b>virtual labs</li><li><b>0</b>marks from points or ranks</li></ul>`;
   const why = () => sec("why", H("sc-why", "The problem", "Students watched, but did not practise", "Instrumentation is full of circuits, formulas and lab procedures that are hard to picture from slides alone.")
     + `<div class="tr-why">${WHY.map(([i, t, p, a]) => `<article><span aria-hidden="true">${i}</span><h3>${t}</h3><p>${p}</p><p class="tr-ans"><b>TRACE</b> ${a}</p></article>`).join("")}</div>`);
   const name = () => sec("name", H("sc-name", "The name", "What TRACE stands for", "In measurement, <em>traceability</em> links every reading to a trusted standard. TRACE links every student's practice to a course outcome.")
