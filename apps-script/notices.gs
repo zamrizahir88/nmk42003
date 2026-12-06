@@ -12,6 +12,7 @@
    4. Choose "setup" at the top and press Run; allow access. It moves any waiting documents and starts the 5-minute timer.
    5. On the website: Attendance > Notices tab > tick "Students attach their supporting document".
    The attendance warning emails (warnings.gs) are a second file in this same project: see the steps at its top.
+   The mini project documents (pjdocs.gs) are a third file: see the steps at its top.
    (If you made a web-app deployment of the earlier version, you can delete it: Deploy > Manage deployments.) */
 
 const FOLDER_ID = "1rBplveeHyXHEgRyaUZ5pQQnEyN91hZYe";
@@ -39,6 +40,8 @@ const idOf = (doc) => doc.name.split("/").pop();
 function moveDocuments() {
   const list = api("get", "uploads?pageSize=20") || {};
   (list.documents || []).forEach((doc) => {
+    // mini project documents (pjdocs.gs, the third file of this project) are handled there
+    if (typeof projectDoc === "function" && projectDoc(doc)) return;
     const id = idOf(doc), f = doc.fields || {};
     try {
       const partsList = (api("get", "uploads/" + id + "/parts?pageSize=20") || {}).documents || [];

@@ -21,6 +21,10 @@ service cloud.firestore {
       return verified() && exists(/databases/$(database)/documents/roster/$(email()))
         && get(/databases/$(database)/documents/roster/$(email())).data.status == 'active';
     }
+    // the mini project: its switch and dates, the student's matric number, and membership of a group (used below)
+    function pjMeta() { return get(/databases/$(database)/documents/meta/project).data; }
+    function myM() { return string(rosterDoc().matric); }
+    function pjMemberOf(gid) { return onRoster() && myM() in get(/databases/$(database)/documents/pgroups/$(gid)).data.memberM; }
 
     // One profile per account: name, email, nickname, status (pending / approved / rejected), role.
     match /users/{uid} {
@@ -225,6 +229,14 @@ service cloud.firestore {
       // a lecturer uploads a student's document for them (📎 Attach document on an Excused mark)
       allow create: if isLecturer() && request.resource.data.notice == request.resource.data.session + '_' + request.resource.data.email
         && request.resource.data.parts is int && request.resource.data.parts <= 8;
+      // a mini project document on its way to the lecturer's Drive (apps-script/pjdocs.gs): listed on its logbook entry
+      // first, at most 15 parts (10 MB); and a document a group removed, for the script to move to the Drive bin
+      allow create: if onRoster() && request.resource.data.kind == 'pj' && request.resource.data.email == email()
+        && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 15
+        && pjMemberOf(request.resource.data.gid)
+        && request.resource.data.key in get(/databases/$(database)/documents/plog/$(request.resource.data.gid + '_w' + string(request.resource.data.week))).data.files;
+      allow create: if onRoster() && request.resource.data.kind == 'pjdel' && request.resource.data.email == email()
+        && request.resource.data.parts == 0 && pjMemberOf(request.resource.data.gid);
       allow read: if isLecturer() || (signedIn() && resource.data.email == email());
       allow delete: if isLecturer();
       match /parts/{pid} {
@@ -263,10 +275,8 @@ service cloud.firestore {
     }
 
     // The mini project (project.html). meta/project: the switch that opens it to students, and the proposal deadline.
-    function pjMeta() { return get(/databases/$(database)/documents/meta/project).data; }
     function pjOpen() { return exists(/databases/$(database)/documents/meta/project) && pjMeta().get('released', false) == true; }
     function pjBeforeDue() { return request.time < pjMeta().get('dueAt', timestamp.value(0)); }
-    function myM() { return string(rosterDoc().matric); }
     match /meta/project {
       allow read: if signedIn();
       allow write: if isLecturer();
@@ -277,7 +287,7 @@ service cloud.firestore {
       let o = resource.data;
       let n = request.resource.data;
       return myM() in o.memberM
-        && !n.diff(o).affectedKeys().hasAny(['semester', 'semKey', 'no', 'review', 'approvedAt', 'createdAt', 'ai'])
+        && !n.diff(o).affectedKeys().hasAny(['semester', 'semKey', 'no', 'review', 'approvedAt', 'createdAt', 'ai', 'reopen'])
         && o.memberM.hasAll(n.memberM) && n.memberM.size() + n.inviteM.size() <= 4 && n.leader in n.memberM
         && ((n.memberM == o.memberM && n.inviteM == o.inviteM) || o.status in ['forming', 'amend'])
         // After the deadline: only a group whose proposal a lecturer has already reviewed (also when it took it back to edit).
@@ -319,15 +329,25 @@ service cloud.firestore {
       allow update: if isLecturer();
       allow delete: if isLecturer() || (onRoster() && pjFreed(resource.data));
     }
-    // The weekly progress logbook: plog/{group}_w{week}, weeks 10 to 14. Members of the group write it; only
-    // lecturers add a comment. The first save time (at) is kept, so the lecturers see whether it was on time.
-    function pjMemberOf(gid) { return onRoster() && myM() in get(/databases/$(database)/documents/pgroups/$(gid)).data.memberM; }
+    // The weekly progress logbook: plog/{group}_w{week}, weeks 10 to 14: a summary (sum) and 1 or 2 supporting documents
+    // (files, at most 2). Members submit and edit it only during its week (Monday 00:00 to Sunday 23:59 Malaysia time,
+    // from meta/project.logDay0 = Monday of week 1), or while a lecturer has reopened that week for the group
+    // (pgroups.reopen = { w, until }). Only lecturers add a comment. The first save time (at) is kept.
+    function pjWeekOpen(gid, w) {
+      let d0 = pjMeta().get('logDay0', timestamp.date(2026, 10, 4) + duration.value(16, 'h'));
+      let ro = get(/databases/$(database)/documents/pgroups/$(gid)).data.get('reopen', null);
+      return request.time >= d0 + duration.value((w - 1) * 7, 'd')
+        && (request.time < d0 + duration.value(w * 7, 'd') || (ro != null && ro.w == w && request.time < ro.until));
+    }
+    function pjFilesOk(n) { return !('files' in n) || (n.files is map && n.files.size() <= 2); }
     match /plog/{id} {
       allow read: if isLecturer() || pjMemberOf(resource.data.gid);
       allow create: if pjMemberOf(request.resource.data.gid) && id == request.resource.data.gid + '_w' + string(request.resource.data.week)
-        && request.resource.data.week >= 10 && request.resource.data.week <= 14 && !('comment' in request.resource.data);
+        && request.resource.data.week >= 10 && request.resource.data.week <= 14 && !('comment' in request.resource.data)
+        && pjWeekOpen(request.resource.data.gid, request.resource.data.week) && pjFilesOk(request.resource.data);
       allow update: if isLecturer() || (pjMemberOf(resource.data.gid)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gid', 'week', 'semester', 'comment', 'at', 'by', 'byName']));
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gid', 'week', 'semester', 'comment', 'at', 'by', 'byName'])
+        && pjWeekOpen(resource.data.gid, resource.data.week) && pjFilesOk(request.resource.data));
       allow delete: if isLecturer();
     }
     // The confidential peer evaluation: ppeer/{semKey}_{rater matric}. A student rates every other member of their own

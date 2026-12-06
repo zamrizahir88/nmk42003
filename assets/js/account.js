@@ -488,6 +488,16 @@
         const [wm, wd] = await Promise.all([db.collection("meta").doc("warnings").get(), db.collection("warnings").where("hasDue", "==", true).get()].map((p) => p.catch(() => null)));
         const due = wd ? wd.docs.map((d) => d.data()).filter((w) => w.semester === SEM) : [];
         if (wm && wm.exists && wm.data().mode !== "auto" && due.length) add({ todo: true, t: Math.max(...due.map((w) => tms(w.updatedAt))), href: "attendance.html?tab=warnings", text: `<strong>${due.length}</strong> student${due.length === 1 ? " has" : "s have"} attendance warnings or advisories waiting to be sent (Attendance > Warnings)` });
+        // the mini project logbook (weeks 10 to 14): this week's entries without a comment (at most one per group), and
+        // a warning when the Drive script that receives the groups' documents has stopped
+        const pd0 = Date.parse(`${COURSE.semesterStart}T00:00:00+08:00`), pcw = Math.floor((Date.now() - pd0) / 604800000) + 1;
+        if (pcw >= 10 && pcw <= 15) {
+          const [pl, mu] = await Promise.all([pcw <= 14 ? db.collection("plog").where("week", "==", pcw).get() : null, db.collection("meta").doc("uploads").get()].map((p) => p && p.catch(() => null)));
+          const nc = pl ? pl.docs.map((d) => d.data()).filter((x) => x.semester === SEM && !(x.comment && x.comment.text)) : [];
+          if (nc.length) add({ todo: true, t: Math.max(...nc.map((x) => tms(x.editedAt) || tms(x.at))), href: "project.html#progress", text: `<strong>${nc.length}</strong> mini project logbook${nc.length === 1 ? "" : "s"} for week ${pcw} to read and comment on` });
+          const lr = mu && mu.exists ? tms(mu.data().lastRun) : 0;
+          if (lr && Date.now() - lr > 3600000) add({ todo: true, t: lr + 3600000, href: "project.html#progress", text: "The Drive script that receives the mini project documents hasn't run for over an hour, so students' uploads are paused. Check the Apps Script project <strong>NMK42003 Absence Documents</strong> (Triggers)." });
+        }
         // mini project proposals waiting for review
         const pg = await db.collection("pgroups").where("status", "==", "submitted").get().catch(() => ({ docs: [] }));
         pg.docs.map((d) => d.data()).filter((g) => g.semester === SEM).forEach((g) => add({ todo: true, t: tms(g.submittedAt), href: "project.html", text: `Mini project proposal to review: <strong>${esc((g.proposal && g.proposal.title) || "untitled")}</strong>${g.version > 1 ? " (resubmitted)" : ""}` }));
@@ -543,7 +553,7 @@
           if (g) {   // the weekly logbook (weeks 10 to 14): this week's entry, and the lecturer's comments
             const day0 = Date.parse(`${COURSE.semesterStart}T00:00:00+08:00`), cw = Math.floor((Date.now() - day0) / 604800000) + 1;
             const lg = await Promise.all([10, 11, 12, 13, 14].map((w) => db.collection("plog").doc(`${g.id}_w${w}`).get().then((d) => (d.exists ? d.data() : null)).catch(() => null)));
-            if (cw >= 10 && cw <= 14 && !lg[cw - 10]) add({ todo: true, t: day0 + 7 * (cw - 1) * 86400000, href: "project.html", text: `Write your group's mini project logbook entry for <strong>week ${cw}</strong> by Sunday, 11:59 PM` });
+            if (cw >= 10 && cw <= 14 && !lg[cw - 10]) add({ todo: true, t: day0 + 7 * (cw - 1) * 86400000, href: "project.html", text: `Submit your group's mini project logbook for <strong>week ${cw}</strong> (a summary and 1 or 2 documents) by Sunday, 11:59 PM` });
             lg.filter((x) => x && x.comment && x.comment.text).forEach((x) => add({ t: x.comment.at, href: "project.html", text: `Your lecturer commented on your logbook, week ${x.week}: “${esc(x.comment.text)}”` }));
           }
           if ((!g || g.status === "forming") && due && Date.now() < due) add({ todo: true, t: tms(pm.data().updatedAt) || Date.now(), href: "project.html", text: `${g ? "Submit your mini project title proposal" : "Join or create a mini project group"} by <strong>${noteDate(due)}</strong>` });

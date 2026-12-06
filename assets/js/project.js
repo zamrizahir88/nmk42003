@@ -3,7 +3,10 @@
    like the game. Firestore:
    - meta/project        { released, dueAt }: the switch and the proposal deadline (lecturers write)
    - pgroups/{id}        a group: leader, memberM and inviteM (matric numbers), declinedM, status (forming, submitted,
-                         amend, approved), proposal, history, review, no (group number, given at the first approval), ai
+                         amend, approved), proposal, history, review, no (group number, given at the first approval), ai,
+                         reopen { w, until } (a logbook week a lecturer reopened for this group)
+   - plog/{group}_w{week} the weekly logbook: sum (summary), files { f<uploadId>: { n, s, t, by, bn, at, u, url, did } }, comment
+   - uploads/{id} (kind "pj") a supporting document on its way to the lecturer's Drive (apps-script/pjdocs.gs)
    - pmember/{sem_matric} one per student: the group they are in, so nobody is in two groups
    - ptitles/{id}        an approved title for the whole class: number, title, industry, synopsis, parts, members
    Names come from the class list (meta/classmates for students, roster for lecturers). */
@@ -187,25 +190,43 @@
   const secOf = (m) => { const x = mates.find((y) => String(y.m) === String(m)); return x && x.s ? SEC[x.s] : ""; };
   const hist = (g, act, note) => (g.history || []).concat([{ at: Date.now(), by: isLec ? "Lecturer" : me.n, act, note: note || "", title: g.proposal ? g.proposal.title : "" }]).slice(-60);
 
-  /* ---------- the weekly progress logbook (weeks 10 to 14): one entry per group per week, plog/{group}_w{week} ---------- */
+  /* ---------- the weekly progress logbook (weeks 10 to 14): one entry per group per week, plog/{group}_w{week} ----------
+     One summary text and 1 or 2 supporting documents (PDF or image, up to 10 MB each). A group submits and edits during
+     the week (Monday 00:00 to Sunday 23:59, Malaysia time); after that the week is locked, unless a lecturer reopens it
+     for that group (pgroups.reopen = { w, until }). The files travel like the absence-notice documents: saved in
+     Firestore (uploads/{id} with kind "pj", in parts), then the lecturer's Apps Script (notices.gs + pjdocs.gs, on its
+     5-minute timer) moves them into the lecturer's Drive and puts the Drive link on the entry (files.f<id>.url).
+     The rules check the week with meta/project.logDay0 (Monday of week 1), which the lecturer's page writes once. */
   const LOG_WEEKS = [10, 11, 12, 13, 14];
   const DAY0 = Date.parse(`${COURSE.semesterStart}T00:00:00+08:00`);
-  const nowMs = () => { const q = new URLSearchParams(location.search).get("today"); return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? Date.parse(`${q}T12:00:00+08:00`) : Date.now(); };
+  const nowMs = () => { const q = new URLSearchParams(location.search).get("today"); return q && /^\d{4}-\d{2}(-\d{2})?(T[\d:]+)?$/.test(q) ? Date.parse(q.length > 10 ? `${q}+08:00` : `${q}T12:00:00+08:00`) : Date.now(); };
   const weekStart = (w) => DAY0 + 7 * (w - 1) * 86400000, weekEnd = (w) => weekStart(w + 1) - 1000;   // Monday 00:00 to Sunday 23:59:59
   const curWeek = () => Math.floor((nowMs() - DAY0) / 604800000) + 1;
-  // on time (written by Sunday of its week), late, missing (the week is over), this week, or not open yet
-  const logState = (e, w) => (e ? (ms(e.at) <= weekEnd(w) ? "ok" : "late") : nowMs() > weekEnd(w) ? "missing" : nowMs() >= weekStart(w) ? "open" : "soon");
-  const LOGS = { ok: "✓ On time", late: "Written late", missing: "Missing", open: "This week", soon: "Not open yet" };
+  const reopenOf = (g, w) => { const r = g && g.reopen; return r && +r.w === w && ms(r.until) > nowMs() ? ms(r.until) : 0; };
+  const canEdit = (g, w) => nowMs() >= weekStart(w) && (nowMs() <= weekEnd(w) || !!reopenOf(g, w));
+  // submitted, this week (not yet), missing (the week is over), reopened by the lecturer, or not open yet
+  const logState = (e, w, g) => (e ? "ok" : nowMs() < weekStart(w) ? "soon" : nowMs() <= weekEnd(w) ? "open" : reopenOf(g, w) ? "reopen" : "missing");
+  const LOGS = { ok: "✓ Submitted", missing: "Missing", open: "This week", soon: "Not open yet", reopen: "Reopened" };
   const dayOf = (t) => { const d = new Date(t + 8 * 3600000); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()]} ${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]}`; };
-  function logEntry(e, g, w, names) {
-    const nm = names || ((m) => m);
-    return `<dl class="pj-dl"><dt>What we did</dt><dd>${esc(e.done)}</dd>
-      <dt>Who did what</dt><dd><ul>${g.memberM.map((m) => `<li><strong>${esc(nm(m))}</strong>: ${esc((e.members || {})[m] || "–")}</li>`).join("")}</ul></dd>
-      <dt>Problems</dt><dd>${esc(e.problems || "–")}</dd><dt>Plan for next week</dt><dd>${esc(e.next || "–")}</dd></dl>
-      <p class="small-note">Written by ${esc(e.byName || e.by)}, ${esc(when(e.at))}${logState(e, w) === "late" ? " (late)" : ""}${e.editedAt ? ` · edited ${esc(when(e.editedAt))}${e.editedByName ? ` by ${esc(e.editedByName)}` : ""}` : ""}</p>
+  const TEMPLATE = "Progress:\n\nProblems met:\n\nPlan for next week:\n";
+  const FILE_MAX = 10 * 1024 * 1024, MAXF = 2, PART = 900000, FTYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
+  const filesOf = (e) => Object.entries((e && e.files) || {}).map(([k, f]) => Object.assign({ k }, f)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const mb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const fileIco = (t) => (/pdf/.test(t || "") ? "📄" : "🖼");
+  function fileLi(f, opts = {}) {
+    const name = esc(f.n || "file"), link = f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${name}</a>` : opts.open ? `<button type="button" class="pj-flink" data-fopen="${esc(f.u)}">${name}</button>` : `<span>${name}</span>`;
+    const late = !f.url && Date.now() - (f.at || 0) > 3 * 3600000, st = f.url ? (opts.lec ? "In your Drive" : "✓ Saved to your lecturer's Drive") : late ? (opts.lec ? "Not received" : "Not received: remove it and add it again") : "Saving to Drive (within a few minutes)";
+    return `<li class="pj-file${f.url ? " done" : ""}"><span class="pj-fi" aria-hidden="true">${fileIco(f.t)}</span><span class="pj-fn">${link}<small>${mb(f.s || 0)} · ${esc(f.bn || f.by || "")} · ${esc(when(f.at))} · ${st}</small></span>${opts.remove ? `<button type="button" class="btn ghost small" data-fdel="${esc(f.k)}">Remove</button>` : ""}</li>`;
+  }
+  function logEntry(e, g, w, names, opts = {}) {
+    const nm = names || ((m) => m), fs = filesOf(e);
+    const text = e.sum != null ? `<div class="pj-sum">${esc(e.sum)}</div>`
+      : `<dl class="pj-dl"><dt>What we did</dt><dd>${esc(e.done)}</dd><dt>Who did what</dt><dd><ul>${g.memberM.map((m) => `<li><strong>${esc(nm(m))}</strong>: ${esc((e.members || {})[m] || "–")}</li>`).join("")}</ul></dd><dt>Problems</dt><dd>${esc(e.problems || "–")}</dd><dt>Plan for next week</dt><dd>${esc(e.next || "–")}</dd></dl>`;
+    return `${text}<h4 class="pj-fh">Supporting Documents</h4>${fs.length ? `<ul class="pj-files">${fs.map((f) => fileLi(f, opts)).join("")}</ul>` : `<p class="pj-warn">No document.</p>`}
+      <p class="small-note">Submitted by ${esc(e.byName || e.by)}, ${esc(when(e.at))}${ms(e.at) > weekEnd(w) ? " (in a reopened week)" : ""}${e.editedAt ? ` · edited ${esc(when(e.editedAt))}${e.editedByName ? ` by ${esc(e.editedByName)}` : ""}` : ""}</p>
       ${e.comment && e.comment.text ? `<div class="pj-cmt"><strong>Lecturer's comment:</strong> ${esc(e.comment.text)} <small>${esc(when(e.comment.at))}</small></div>` : ""}`;
   }
-  // print the whole logbook, or save it as a PDF, for the report
+  // print the whole logbook, or save it as a PDF, for the report (the summary and the names of the documents)
   function printLog(g, logs, names) {
     const old = document.getElementById("pjPrint"); if (old) old.remove();
     const box = document.createElement("div");
@@ -216,6 +237,27 @@
     const done = () => { box.remove(); document.body.classList.remove("pj-print"); removeEventListener("afterprint", done); };
     addEventListener("afterprint", done);
     window.print();
+  }
+  // photos are made smaller first (a phone photo is several MB; 1600 px is plenty for a drawing or a circuit)
+  const shrink = (file) => new Promise((ok) => {
+    if (!/^image\/(jpeg|png)$/.test(file.type)) return ok(null);
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g2 = c.getContext("2d"); g2.fillStyle = "#fff"; g2.fillRect(0, 0, c.width, c.height); g2.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob((b) => ok(b && b.size < file.size ? b : null), "image/jpeg", 0.85); };
+    img.onerror = () => { URL.revokeObjectURL(url); ok(null); };
+    img.src = url;
+  });
+  const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file.")); r.readAsDataURL(blob); });
+  // a document still in Firestore (not yet moved to Drive): only lecturers can open it
+  async function openUpload(id, win) {
+    try {
+      const q = await db.collection("uploads").doc(id).collection("parts").get(), u = await db.collection("uploads").doc(id).get();
+      if (!q.docs.length) { win.document.body.textContent = "This document has just been moved to Drive. Close this tab and open it again from the list."; return; }
+      const data = q.docs.sort((a, b) => (a.id < b.id ? -1 : 1)).map((d) => d.data().data).join(""), bin = atob(data), arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      win.location.href = URL.createObjectURL(new Blob([arr], { type: (u.exists && u.data().type) || "application/octet-stream" }));
+    } catch (e) { win.document.body.textContent = `Could not open the document (${e.code || e}).`; }
   }
 
   /* ---------- peer evaluation and marks (the rubric's Part D) ---------- */
@@ -241,7 +283,7 @@
     host.innerHTML = `<div id="pjView"><p class="small-note">Loading…</p></div><section class="pj-tsec" aria-labelledby="pjTitlesH"><span class="pj-over">For the whole class</span><h2 class="pj-h2" id="pjTitlesH">Approved Titles</h2><div id="pjTitles"></div></section>`;
     if (host2) host2.innerHTML = `<div id="pjLog"></div><div id="pjPeer"></div>`;
     let mineG = null, invites = [], claims = {}, titles = [], editing = false, draft = null, shown = "";
-    let logs = {}, logSubs = [], logGid = null, logWeek = null, logEditing = false;
+    let logs = {}, logSubs = [], logGid = null, logWeek = null, logEditing = false, picked = [], dropped = [], draftSum = null;
     function fail(e) { $("#pjView").innerHTML = `<p class="small-note">Could not load your group (${esc(e.code || e)}). Reload the page to try again.</p>`; }
     function paint() {
       const v = $("#pjView"), tt = $("#pjTitles");
@@ -257,7 +299,7 @@
     function watchLogs() {
       const id = mineG ? mineG.id : null;
       if (id === logGid) return;
-      logSubs.splice(0).forEach((f) => f()); logs = {}; logGid = id; logEditing = false; logWeek = null;
+      logSubs.splice(0).forEach((f) => f()); logs = {}; logGid = id; logEditing = false; logWeek = null; picked = []; dropped = []; draftSum = null;
       if (!id) return;
       LOG_WEEKS.forEach((w) => logSubs.push(db.collection("plog").doc(`${id}_w${w}`).onSnapshot((d) => { if (d.exists) logs[w] = d.data(); else delete logs[w]; paintLog(); }, () => {})));
     }
@@ -268,38 +310,98 @@
       if (!mineG) { box.innerHTML = `<div class="pj-card"><h2 class="h3">Progress Logbook</h2><p>Join or create a group first, in <a href="#group" data-goto="group">Group and Title Submission</a>. Your group's weekly logbook appears here from week ${LOG_WEEKS[0]}.</p></div>`; return; }
       if (logEditing && !force) return;
       const g = mineG, cw = curWeek();
-      if (cw < LOG_WEEKS[0]) { box.innerHTML = `<div class="pj-card"><h2 class="h3">Progress Logbook</h2><p>Your group's weekly logbook opens in week ${LOG_WEEKS[0]} (${dayOf(weekStart(LOG_WEEKS[0]))}). Each week, one of you writes what the group did, who did what, the problems you met and the plan for next week. Each entry is due on Sunday at 11:59 PM.</p></div>`; return; }
-      const sel = logWeek || Math.min(LOG_WEEKS[LOG_WEEKS.length - 1], Math.max(LOG_WEEKS[0], cw)), e = logs[sel], st = logState(e, sel);
-      const chips = LOG_WEEKS.map((w) => { const s2 = logState(logs[w], w); return `<button type="button" class="pj-wk ${s2}" data-lw="${w}" aria-pressed="${w === sel}">Week ${w}<small>${LOGS[s2]}</small></button>`; }).join("");
+      if (cw < LOG_WEEKS[0]) { box.innerHTML = `<div class="pj-card"><h2 class="h3">Progress Logbook</h2><p>Your group's weekly logbook opens in week ${LOG_WEEKS[0]} (${dayOf(weekStart(LOG_WEEKS[0]))}). Each week your group writes a short summary of its progress and attaches 1 or 2 supporting documents. Each week is due on Sunday at 11:59 PM.</p></div>`; return; }
+      const sel = logWeek || Math.min(LOG_WEEKS[LOG_WEEKS.length - 1], Math.max(LOG_WEEKS[0], cw)), e = logs[sel], st = logState(e, sel, g), open = canEdit(g, sel), ro = reopenOf(g, sel);
+      const chips = LOG_WEEKS.map((w) => { const s2 = logState(logs[w], w, g), n = filesOf(logs[w]).length; return `<button type="button" class="pj-wk ${s2}" data-lw="${w}" aria-pressed="${w === sel}">Week ${w}<small>${LOGS[s2]}${n ? ` · 📎 ${n}` : ""}${logs[w] && logs[w].comment && logs[w].comment.text ? " · 💬" : ""}</small></button>`; }).join("");
+      const head = `<h3 class="h3">Week ${sel} <small class="pj-wd">${dayOf(weekStart(sel))} to ${dayOf(weekEnd(sel))}</small></h3>`;
+      const due = ro ? `<p class="pj-due reopen">🔓 Your lecturer reopened this week for your group until <strong>${esc(when(ro))}</strong>.</p>`
+        : open ? `<p class="pj-due">Due <strong>Sunday ${dayOf(weekEnd(sel)).slice(4)}, 11:59 PM</strong>. You can edit it until then; after that it is locked.</p>` : "";
       let body;
-      if (st === "soon") body = `<p class="small-note">Week ${sel} opens on ${dayOf(weekStart(sel))}.</p>`;
-      else if (e && !logEditing) body = `<h3 class="h3">Week ${sel} <small class="pj-wd">${dayOf(weekStart(sel))} to ${dayOf(weekEnd(sel))}</small></h3>${logEntry(e, g, sel, nameOf)}<p class="pj-row"><button type="button" class="btn ghost small" data-ledit>Edit this entry</button></p>`;
-      else body = `<form id="pjLogF" novalidate><h3 class="h3">Week ${sel} <small class="pj-wd">${dayOf(weekStart(sel))} to ${dayOf(weekEnd(sel))}${st === "missing" ? " · now late" : ""}</small></h3>
-        <label class="pj-l" for="pjLd">What the group did this week</label><textarea id="pjLd" class="pj-in" rows="4" name="done">${esc(e ? e.done : "")}</textarea>
-        <fieldset class="pj-fs"><legend class="pj-l">Who did what</legend>${g.memberM.map((m) => `<label class="pj-part"><span>${esc(nameOf(m))}</span><input class="pj-in" name="m_${esc(m)}" value="${esc(e ? (e.members || {})[m] || "" : "")}"></label>`).join("")}</fieldset>
-        <label class="pj-l" for="pjLp">Problems we met <span>(and how we solved them, or what we still need)</span></label><textarea id="pjLp" class="pj-in" rows="3" name="problems">${esc(e ? e.problems : "")}</textarea>
-        <label class="pj-l" for="pjLn">Plan for next week</label><textarea id="pjLn" class="pj-in" rows="3" name="next">${esc(e ? e.next : "")}</textarea>
-        <div class="pj-row"><button class="btn">Save the entry</button>${e ? `<button type="button" class="btn ghost" data-lcancel>Cancel</button>` : ""}</div><p class="pj-err" id="pjLerr" role="alert"></p></form>`;
+      if (st === "soon") body = `${head}<p class="small-note">Week ${sel} opens on ${dayOf(weekStart(sel))}.</p>`;
+      else if (!open) body = `${head}${e ? logEntry(e, g, sel, nameOf) : `<p class="pj-warn">Missing: nothing was submitted for this week.</p>`}<p class="small-note">🔒 This week is closed and can't be changed.</p>`;
+      else if (e && !logEditing) body = `${head}${due}${logEntry(e, g, sel, nameOf)}<p class="pj-row"><button type="button" class="btn ghost small" data-ledit>Edit this week</button></p>`;
+      else {
+        const keep = filesOf(e).filter((f) => !dropped.includes(f.k)), room = MAXF - keep.length - picked.length;
+        body = `<form id="pjLogF" novalidate>${head}${due}
+          <label class="pj-l" for="pjLs">This week's progress <span>Write a short summary: what your group did, the problems you met and your plan for next week.</span></label>
+          <textarea id="pjLs" class="pj-in" rows="9" name="sum">${esc(draftSum != null ? draftSum : e && e.sum != null ? e.sum : e ? `Progress: ${e.done || ""}
+
+Problems met: ${e.problems || ""}
+
+Plan for next week: ${e.next || ""}
+` : TEMPLATE)}</textarea>
+          <div class="pj-l">Supporting documents <span>1 or 2 files: PDF, JPG or PNG, up to 10 MB each (a block diagram, flow chart, circuit drawing, photo of your work…). At least 1 is needed.</span></div>
+          <ul class="pj-files">${keep.map((f) => fileLi(f, { remove: true })).join("")}${picked.map((f, i) => `<li class="pj-file new"><span class="pj-fi" aria-hidden="true">${fileIco(f.type)}</span><span class="pj-fn"><span>${esc(f.name)}</span><small>${mb(f.size)} · new, sent when you submit</small></span><button type="button" class="btn ghost small" data-pdel="${i}">Remove</button></li>`).join("")}</ul>
+          ${room > 0 ? `<label class="pj-drop"><input type="file" accept="application/pdf,image/jpeg,image/png" data-fadd${room > 1 ? " multiple" : ""}><span>📎 Add a document</span><small>${room} more allowed</small></label>` : `<p class="small-note">Two documents attached: remove one to add another.</p>`}
+          <div class="pj-prog" hidden><div class="pj-bar"><i></i></div><span class="small-note" aria-live="polite"></span></div>
+          <div class="pj-row"><button class="btn" data-lsub>${e ? "Save the changes" : `Submit week ${sel}`}</button>${e ? `<button type="button" class="btn ghost" data-lcancel>Cancel</button>` : ""}</div><p class="pj-err" id="pjLerr" role="alert"></p></form>`;
+      }
       box.innerHTML = `<div class="pj-card pj-log"><div class="pj-gh"><h2 class="h3">Progress Logbook</h2><button type="button" class="btn ghost small" data-lprint>🖨 Print or save as PDF</button></div>
-        <p class="small-note">One entry per group each week, due on Sunday at 11:59 PM. Any member can write or edit it; the logbook shows who wrote it.</p><div class="pj-weeks">${chips}</div><div class="pj-lw">${body}</div></div>`;
-      $$("[data-lw]", box).forEach((b) => b.addEventListener("click", () => { if (logEditing && !confirm("Leave this entry without saving?")) return; logWeek = +b.dataset.lw; logEditing = false; paintLog(true); }));
+        <p class="small-note">Each week: a short summary and 1 or 2 supporting documents, due on Sunday at 11:59 PM. Any member can submit or edit it during the week.</p><div class="pj-weeks">${chips}</div><div class="pj-lw">${body}</div></div>`;
+      const reset = () => { logEditing = false; picked = []; dropped = []; draftSum = null; };
+      $$("[data-lw]", box).forEach((b) => b.addEventListener("click", () => { if (logEditing && !confirm("Leave this week without saving?")) return; logWeek = +b.dataset.lw; reset(); paintLog(true); }));
       $("[data-lprint]", box).addEventListener("click", () => printLog(g, logs, nameOf));
       const ed = $("[data-ledit]", box); if (ed) ed.addEventListener("click", () => { logEditing = true; paintLog(true); });
-      const cn = $("[data-lcancel]", box); if (cn) cn.addEventListener("click", () => { logEditing = false; paintLog(true); });
+      const cn = $("[data-lcancel]", box); if (cn) cn.addEventListener("click", () => { reset(); paintLog(true); });
       const f = $("#pjLogF", box);
       if (!f) return;
+      const err = (t) => { const el = $("#pjLerr"); if (el) el.textContent = t; };
+      const keepText = () => { draftSum = f.elements.sum.value; };
       f.addEventListener("input", () => { logEditing = true; });
-      f.addEventListener("submit", (ev) => {
+      const add = $("[data-fadd]", f);
+      if (add) add.addEventListener("change", () => {
+        keepText(); logEditing = true; const room = MAXF - filesOf(e).filter((x) => !dropped.includes(x.k)).length - picked.length; let msg = "";
+        [...add.files].forEach((x) => {
+          if (!FTYPES[x.type]) msg = `${x.name}: only PDF, JPG or PNG files.`;
+          else if (x.size > FILE_MAX && x.type === "application/pdf") msg = `${x.name} is ${mb(x.size)}: the limit is 10 MB. Save a smaller PDF (for example with fewer or smaller pictures).`;
+          else if (picked.length < room) picked.push(x); else msg = "Only 2 documents a week.";
+        });
+        paintLog(true); if (msg) err(msg);
+      });
+      $$("[data-pdel]", f).forEach((b) => b.addEventListener("click", () => { keepText(); picked.splice(+b.dataset.pdel, 1); paintLog(true); }));
+      $$("[data-fdel]", f).forEach((b) => b.addEventListener("click", () => { keepText(); logEditing = true; dropped.push(b.dataset.fdel); paintLog(true); }));
+      f.addEventListener("submit", async (ev) => {
         ev.preventDefault();
-        const val = (n) => (f.elements[n] ? f.elements[n].value.trim() : ""), members = {};
-        g.memberM.forEach((m) => { members[m] = val(`m_${m}`); });
-        if (val("done").length < 15) { $("#pjLerr", f).textContent = "Write what the group did this week (at least a sentence)."; return; }
-        if (val("next").length < 5) { $("#pjLerr", f).textContent = "Write the plan for next week."; return; }
-        const ref = db.collection("plog").doc(`${g.id}_w${sel}`), d = { done: val("done"), members, problems: val("problems"), next: val("next") };
-        const job = e ? ref.update(Object.assign(d, { editedAt: FV.serverTimestamp(), editedBy: me.m, editedByName: me.n }))
-          : ref.set(Object.assign(d, { semester: SEM, gid: g.id, week: sel, by: me.m, byName: me.n, at: FV.serverTimestamp() }));
-        $("button.btn", f).disabled = true;
-        job.then(() => { logEditing = false; paintLog(true); }).catch((err) => { $("button.btn", f).disabled = false; $("#pjLerr", f).textContent = `Not saved (${err.code || err}).`; });
+        const sum = f.elements.sum.value.trim(), own = sum.replace(/Progress:|Problems met:|Plan for next week:/g, "").replace(/\s+/g, " ").trim();
+        if (own.length < 40) return err("Write a short summary of this week's progress, the problems you met and your plan for next week.");
+        const keep = filesOf(e).filter((x) => !dropped.includes(x.k));
+        if (!keep.length && !picked.length) return err("Attach at least 1 supporting document.");
+        if (!canEdit(g, sel)) return err("This week is closed: it can't be changed any more.");
+        const btn = $("[data-lsub]", f), prog = $(".pj-prog", f), bar = $(".pj-bar i", f), lab = $(".pj-prog span", f);
+        btn.disabled = true; err("");
+        try {
+          // prepare the new documents first (photos made smaller), so nothing is saved when one is too big
+          const ready = [];
+          for (const x of picked) {
+            const small = await shrink(x), blob = small || x, type = small ? "image/jpeg" : x.type;
+            if (blob.size > FILE_MAX) throw new Error(`${x.name} is ${mb(blob.size)}: the limit is 10 MB.`);
+            ready.push({ name: x.name.slice(0, 120), type, size: blob.size, data: await b64(blob), ref: db.collection("uploads").doc() });
+          }
+          // uploads pause by themselves when the lecturer's Drive script has stopped (so files don't pile up in Firestore)
+          if (ready.length) {
+            const mu = await db.collection("meta").doc("uploads").get().catch(() => null), last = mu && mu.exists ? ms(mu.data().lastRun) : 0;
+            if (!last || Date.now() - last > 3600000) throw new Error("Uploads are paused for a while (your lecturer's document service isn't running). Your text is kept: try again later.");
+          }
+          const ref = db.collection("plog").doc(`${g.id}_w${sel}`), files = {};
+          ready.forEach((r) => { files[`f${r.ref.id}`] = { n: r.name, s: r.size, t: r.type, by: me.m, bn: me.n, at: Date.now(), u: r.ref.id }; });
+          const gone = filesOf(e).filter((x) => dropped.includes(x.k));
+          if (e) { const d = { sum, editedAt: FV.serverTimestamp(), editedBy: me.m, editedByName: me.n }; Object.entries(files).forEach(([k, v]) => { d[`files.${k}`] = v; }); gone.forEach((x) => { d[`files.${x.k}`] = FV.delete(); }); await ref.update(d); }
+          else await ref.set({ sum, files, semester: SEM, gid: g.id, week: sel, by: me.m, byName: me.n, at: FV.serverTimestamp() });
+          // a document already in Drive that was removed: the script moves it to the lecturer's Drive bin
+          for (const x of gone) if (x.did) await db.collection("uploads").doc().set({ kind: "pjdel", did: x.did, gid: g.id, week: sel, email: A.state.user.email.toLowerCase(), semester: SEM, parts: 0, at: FV.serverTimestamp() });
+          // then each new document: its record first, then its parts (the script waits until all parts are there)
+          const total = ready.reduce((a, r) => a + Math.ceil(r.data.length / PART), 0); let done = 0;
+          if (ready.length) { prog.hidden = false; lab.textContent = "Sending the documents…"; }
+          for (const r of ready) {
+            const parts = Math.ceil(r.data.length / PART);
+            await r.ref.set({ kind: "pj", key: `f${r.ref.id}`, gid: g.id, week: sel, gno: g.no || 0, gtitle: ((g.proposal && g.proposal.title) || "").slice(0, 80), email: A.state.user.email.toLowerCase(), matric: me.m, studentName: me.n, name: r.name, type: r.type, ext: FTYPES[r.type], size: r.size, parts, semester: SEM, at: FV.serverTimestamp() });
+            for (let k = 0; k < parts; k++) {
+              await r.ref.collection("parts").doc(`p${String(k).padStart(3, "0")}`).set({ email: A.state.user.email.toLowerCase(), data: r.data.slice(k * PART, (k + 1) * PART) });
+              done++; bar.style.width = `${Math.round((done / total) * 100)}%`; lab.textContent = `Sending the documents… ${Math.round((done / total) * 100)}%`;
+            }
+          }
+          reset(); paintLog(true);
+        } catch (x) { btn.disabled = false; prog.hidden = true; err(x.message && !x.code ? x.message : `Not saved (${x.code || x}). Check your connection and try again.`); }
       });
     }
     /* the confidential peer evaluation (open when the lecturer opens it, in week 15) */
@@ -642,7 +744,7 @@
       <div class="pj-review" id="pjRev" hidden></div><div id="pjView"><p class="small-note">Loading…</p></div>`;
     host.innerHTML = ""; host.appendChild(lec);
     if (host2) host2.innerHTML = "";
-    let tab = (history.state && history.state.ptab) || "groups", groups = [], roster = [], claims = {}, titles = [], filter = "all", openId = null, layer = null, logsAll = {}, peers = [], marks = {};
+    let tab = (history.state && history.state.ptab) || "groups", groups = [], roster = [], claims = {}, titles = [], filter = "all", logFilt = "all", openId = null, layer = null, logsAll = {}, peers = [], marks = {};
     $$("[data-tab]", lec).forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; closeRev(); if (window.NMKBack) NMKBack.view({ ptab: tab }); paint(); }));
     if (window.NMKBack) NMKBack.onView((s) => { if (s.ptab) { tab = s.ptab; place(); } });
     // show the lecturer's views that belong to the open page tab (Guidelines keeps the box under Group and Title)
@@ -674,13 +776,18 @@
       if (tab === "peer") return peerTab(v);
       if (tab === "marks") return marksTab(v);
       if (tab === "log") {
-        const gs = groups.filter((g) => g.memberM.length).sort((a, b) => (a.no || 99) - (b.no || 99));
-        const count = (w) => gs.filter((g) => (logsAll[g.id] || {})[w]).length;
-        v.innerHTML = `<p class="small-note">One entry per group each week (weeks ${LOG_WEEKS[0]} to ${LOG_WEEKS[LOG_WEEKS.length - 1]}), due on Sunday at 11:59 PM. Green: on time · amber: written late · red: missing after the week ended. Tap a cell to read the entry and comment on it.</p>
-          ${gs.length ? `<div class="adm-scroll"><table class="adm pj-lgrid"><thead><tr><th scope="col">Group</th>${LOG_WEEKS.map((w) => `<th scope="col">Week ${w}<small>${count(w)}/${gs.length} written</small></th>`).join("")}</tr></thead><tbody>
-            ${gs.map((g) => `<tr><th scope="row">${g.no ? esc(gtag(g.no)) : "–"} <span>${esc((g.proposal && g.proposal.title) || g.memberM.map(nameOf).join(", "))}</span></th>${LOG_WEEKS.map((w) => { const e = (logsAll[g.id] || {})[w], st = logState(e, w);
-              return `<td><button type="button" class="pj-cell ${st}" data-lcell="${g.id}|${w}"${!e && st === "soon" ? " disabled" : ""}>${LOGS[st]}${e && e.comment && e.comment.text ? " 💬" : ""}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="pj-empty">No groups yet.</p>`}`;
+        const gs = groups.filter((g) => g.memberM.length).sort((a, b) => (a.no || 99) - (b.no || 99)), cw = Math.min(Math.max(curWeek(), LOG_WEEKS[0]), LOG_WEEKS[LOG_WEEKS.length - 1]);
+        const L = (g, w) => (logsAll[g.id] || {})[w], noCmt = (e) => e && !(e.comment && e.comment.text);
+        const sub = gs.filter((g) => L(g, cw)).length, nf = gs.reduce((a, g) => a + filesOf(L(g, cw)).length, 0), nc = gs.filter((g) => noCmt(L(g, cw))).length;
+        const show = gs.filter((g) => logFilt === "all" || (logFilt === "missing" ? !L(g, cw) : logFilt === "nocmt" ? LOG_WEEKS.some((w) => noCmt(L(g, w))) : !!reopenOf(g, g.reopen && +g.reopen.w)));
+        v.innerHTML = `<div class="pj-tiles"><div><b>${sub}<small>/${gs.length}</small></b><span>submitted, week ${cw}</span></div><div><b>${nf}</b><span>documents, week ${cw}</span></div><div><b>${nc}</b><span>not commented, week ${cw}</span></div><div><b>${gs.filter((g) => reopenOf(g, g.reopen && +g.reopen.w)).length}</b><span>weeks reopened</span></div></div>
+          <p class="small-note">Each week a group submits a summary and 1 or 2 documents by Sunday at 11:59 PM; then the week is locked. 📎 = documents, 💬 = you commented. Tap a cell to read the week, open the documents, comment, or reopen it for that group.</p>
+          <div class="pj-row pj-filt">${[["all", "All groups"], ["missing", `Missing week ${cw}`], ["nocmt", "Not commented"], ["reopen", "Reopened"]].map(([k, l]) => `<button type="button" class="chip-btn" data-lfilt="${k}" aria-pressed="${logFilt === k}">${l}</button>`).join("")}</div>
+          ${show.length ? `<div class="adm-scroll"><table class="adm pj-lgrid"><thead><tr><th scope="col">Group</th>${LOG_WEEKS.map((w) => `<th scope="col">Week ${w}<small>${gs.filter((g) => L(g, w)).length}/${gs.length} submitted</small></th>`).join("")}</tr></thead><tbody>
+            ${show.map((g) => `<tr><th scope="row">${g.no ? esc(gtag(g.no)) : "–"} <span>${esc((g.proposal && g.proposal.title) || g.memberM.map(nameOf).join(", "))}</span></th>${LOG_WEEKS.map((w) => { const e = L(g, w), st = logState(e, w, g), n = filesOf(e).length;
+              return `<td><button type="button" class="pj-cell ${st}" data-lcell="${g.id}|${w}"${!e && st === "soon" ? " disabled" : ""}>${LOGS[st]}${e ? `<small>${n ? `📎 ${n}` : "no document"}${e.comment && e.comment.text ? " · 💬" : ""}</small>` : ""}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="pj-empty">${gs.length ? "No group matches this filter." : "No groups yet."}</p>`}`;
         $$("[data-lcell]", v).forEach((b) => b.addEventListener("click", () => { const [gid, w] = b.dataset.lcell.split("|"); logPanel(gid, +w); }));
+        $$("[data-lfilt]", v).forEach((b) => b.addEventListener("click", () => { logFilt = b.dataset.lfilt; paint(); }));
         return;
       }
       if (tab === "nogroup") {
@@ -861,21 +968,38 @@
             r.base === null ? "" : r.base.toFixed(1), r.q.avg === null ? "" : round2(r.q.avg), r.adj.toFixed(1), r.f === null ? "" : r.f.toFixed(2), r.f === null ? "" : round2(gm * r.f), r.f === null ? "" : round2(gm * r.f * 0.15)].map(q).join(",")); }); });
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + rows.join("\n")], { type: "text/csv" })); a.download = `NMK42003 mini project marks ${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
-    /* one logbook entry, with the lecturer's comment */
+    /* one logbook week: the summary, the documents, the comment, and reopening the week for this group */
     function logPanel(gid, w) {
       const g = groups.find((x) => x.id === gid), e = (logsAll[gid] || {})[w];
       if (!g) return;
       openId = null;
+      const ro = reopenOf(g, w), past = nowMs() > weekEnd(w), dflt = new Date(Math.max(nowMs(), Date.now()) + 3 * 86400000 + 8 * 3600000).toISOString().slice(0, 10);
       const r = panel(`<h2 class="h3">${esc(gname(g))}: Week ${w} <small class="pj-wd">${dayOf(weekStart(w))} to ${dayOf(weekEnd(w))}</small></h2><p class="small-note">${esc((g.proposal && g.proposal.title) || "")}</p>
-        ${e ? `${logEntry(e, g, w, nameOf)}<label class="pj-l" for="pjLc">Your comment to the group</label><textarea id="pjLc" class="pj-in" rows="3">${esc((e.comment && e.comment.text) || "")}</textarea>
-          <div class="pj-row"><button type="button" class="btn" data-lsave>Save the comment</button><span class="small-note" id="pjLcMsg" aria-live="polite"></span></div>` : `<p class="pj-warn">No entry for this week${nowMs() > weekEnd(w) ? ": it is missing." : " yet."}</p>`}
+        ${e ? `${logEntry(e, g, w, nameOf, { lec: true, open: true })}<label class="pj-l" for="pjLc">Your comment to the group</label><textarea id="pjLc" class="pj-in" rows="3">${esc((e.comment && e.comment.text) || "")}</textarea>
+          <div class="pj-row"><button type="button" class="btn" data-lsave>Save the comment</button><span class="small-note" id="pjLcMsg" aria-live="polite"></span></div>` : `<p class="pj-warn">Nothing submitted for this week${past ? ": it is missing." : " yet."}</p>`}
+        ${past ? `<div class="pj-card pj-reo"><h3 class="h3">Reopen This Week for ${esc(gname(g))}</h3>
+          ${ro ? `<p>🔓 Reopened until <strong>${esc(when(ro))}</strong>. The group can submit or edit week ${w} until then; other groups stay locked.</p><div class="pj-row"><button type="button" class="btn ghost" data-reend>Lock it again now</button></div>`
+            : `<p class="small-note">Only this group can submit or edit week ${w} again, until the date you choose (11:59 PM that day). Other groups stay locked.${g.reopen && ms(g.reopen.until) > nowMs() ? ` This replaces the reopening of week ${g.reopen.w}.` : ""}</p>
+            <div class="pj-row"><label for="pjReo">Open until</label><input type="date" id="pjReo" class="pj-in" value="${dflt}" style="width:auto"><button type="button" class="btn" data-reopen>Reopen week ${w}</button></div>`}
+          <p class="small-note" id="pjReoMsg" aria-live="polite"></p></div>` : ""}
         <p class="pj-row"><button type="button" class="btn ghost small" data-lprint2>🖨 Print this group's logbook</button></p>`);
       $("[data-lprint2]", r).addEventListener("click", () => printLog(g, logsAll[gid] || {}, nameOf));
+      $$("[data-fopen]", r).forEach((b) => b.addEventListener("click", () => { const win = window.open("", "_blank"); if (win) { win.document.title = "Opening…"; win.document.body.textContent = "Opening the document…"; openUpload(b.dataset.fopen, win); } }));
       const sv = $("[data-lsave]", r);
       if (sv) sv.addEventListener("click", () => {
         const text = $("#pjLc", r).value.trim();
         db.collection("plog").doc(`${gid}_w${w}`).update({ comment: { text, by: A.state.user.email, at: Date.now() } }).then(() => { $("#pjLcMsg", r).textContent = text ? "Saved. The group sees it under this week." : "Comment removed."; }).catch((err) => { $("#pjLcMsg", r).textContent = `Not saved (${err.code || err})`; });
       });
+      const msg = (t) => { $("#pjReoMsg", r).textContent = t; };
+      const ro1 = $("[data-reopen]", r);
+      if (ro1) ro1.addEventListener("click", () => {
+        const d = $("#pjReo", r).value, until = Date.parse(`${d}T23:59:00+08:00`);
+        if (!d || !(until > Date.now())) return msg("Choose a date from today on.");
+        db.collection("pgroups").doc(gid).update({ reopen: { w, until: firebase.firestore.Timestamp.fromDate(new Date(until)), by: A.state.user.email, at: Date.now() } })
+          .then(() => { g.reopen = { w, until }; logPanel(gid, w); }).catch((err) => msg(`Not saved (${err.code || err}).`));
+      });
+      const ro2 = $("[data-reend]", r);
+      if (ro2) ro2.addEventListener("click", () => db.collection("pgroups").doc(gid).update({ reopen: FV.delete() }).then(() => { delete g.reopen; logPanel(gid, w); }).catch((err) => msg(`Not saved (${err.code || err}).`)));
     }
     /* two proposals side by side, with the AI's second opinion */
     function compare(aId, bId) {
@@ -909,9 +1033,10 @@
     unsubs.push(db.collection("pgroups").where("semester", "==", SEM).onSnapshot((q) => { groups = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); paint(); if (openId) review(openId, true); }, (e) => { $("#pjView").innerHTML = `<p class="small-note">Could not load the groups (${esc(e.code || e)}). If this says permission-denied, publish the latest firebase/firestore.rules.</p>`; }));
     unsubs.push(db.collection("pmember").where("semester", "==", SEM).onSnapshot((q) => { claims = {}; q.docs.forEach((d) => { claims[d.data().m] = d.data().gid; }); paint(); }, () => {}));
     unsubs.push(db.collection("ptitles").where("semester", "==", SEM).onSnapshot((q) => { titles = q.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => a.no - b.no); paint(); }, () => {}));
-    unsubs.push(db.collection("plog").where("semester", "==", SEM).onSnapshot((q) => { logsAll = {}; q.docs.forEach((d) => { const x = d.data(); (logsAll[x.gid] = logsAll[x.gid] || {})[x.week] = x; }); if (tab === "log" && !$("#pjLc")) paint(); }, () => {}));
+    unsubs.push(db.collection("plog").where("semester", "==", SEM).onSnapshot((q) => { logsAll = {}; q.docs.forEach((d) => { const x = d.data(); (logsAll[x.gid] = logsAll[x.gid] || {})[x.week] = x; }); if (tab === "log" && !$("#pjLc") && !$("#pjReo")) paint(); }, () => {}));
     unsubs.push(db.collection("ppeer").where("semester", "==", SEM).onSnapshot((q) => { peers = q.docs.map((d) => d.data()); if (tab === "peer") paint(); else if (tab === "marks") $$(".pj-mk").forEach(calc); }, () => {}));
     unsubs.push(db.collection("pmarks").where("semester", "==", SEM).onSnapshot((q) => { q.docs.forEach((d) => { if (!saveT[d.id]) marks[d.id] = d.data(); }); if (tab === "marks" && !(document.activeElement && document.activeElement.closest && document.activeElement.closest(".pj-mk"))) paint(); }, () => {}));
+    if (ms(meta.logDay0) !== DAY0) db.collection("meta").doc("project").set({ logDay0: firebase.firestore.Timestamp.fromDate(new Date(DAY0)) }, { merge: true }).then(() => { meta.logDay0 = DAY0; }).catch(() => {});
     place();
   }
 
