@@ -217,7 +217,7 @@ textarea.pj-in { resize: vertical; }
 .pj-toc a { display: block; padding: 7px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: .93rem; }
 .pj-toc a:hover { background: var(--teal-soft); color: var(--teal); }
 @media (max-width: 860px) { .pj-gcols { grid-template-columns: minmax(0, 1fr); gap: 14px; } .pj-toc { position: static; display: flex; flex-wrap: wrap; gap: 6px; background: none; border: 0; padding: 0; } .pj-toc a { border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; background: var(--surface); font-size: .85rem; } }
-.pj-gsec { padding: 0 0 30px; margin: 0 0 30px; border-bottom: 1px solid var(--rule); scroll-margin-top: 80px; }
+.pj-gsec { padding: 0 0 30px; margin: 0 0 30px; border-bottom: 1px solid var(--rule); scroll-margin-top: 0; }
 .pj-gsec:last-child { border-bottom: 0; }
 .pj-gsec .group-head h2 { margin-top: 0; }
 /* Group and Title: the step tracker, and the approved titles */
@@ -230,7 +230,7 @@ textarea.pj-in { resize: vertical; }
 @media (max-width: 560px) { .pj-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pj-tsec { margin-top: 30px; }
 .pj-over { font: 700 .74rem var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--teal); }
-.pj-h2 { font: 600 1.6rem/1.2 var(--serif); margin: 4px 0 8px; scroll-margin-top: 80px; }
+.pj-h2 { font: 600 1.6rem/1.2 var(--serif); margin: 4px 0 8px; scroll-margin-top: 0; }
 .page-hero .pj-map span { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .42); color: #fff; }
 @media (max-width: 640px) { .pj-ptabs a { min-width: 0; } }
 @media (max-width: 480px) { .pj-ptabs .pj-tl2 { display: none; } .pj-ptabs a { font-size: .84rem; padding: 10px 6px; } }
@@ -309,6 +309,9 @@ textarea.pj-in { resize: vertical; }
 .pj-toc a.on { background: var(--teal); color: #fff; font-weight: 600; }
 :root[data-theme="dark"] .pj-toc a.on { color: #0e1720; }
 .pj-tocb { display: none; }
+/* one offset for the whole page (lab.css's 124 px plus a section margin used to add up to 204 px) */
+html:has(#pjBar) { scroll-padding-top: 84px; }
+@media (max-width: 860px) { html:has(#pjBar) { scroll-padding-top: 116px; } }
 @media (max-width: 860px) {
   .pj-toc { position: sticky; top: 64px; z-index: 30; display: block; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 0; margin: 0 0 6px; }
   .pj-tocb:not([hidden]) { display: flex; width: 100%; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border: 0; background: none; font: 600 .95rem var(--sans); color: var(--ink); cursor: pointer; text-align: left; }

@@ -144,15 +144,31 @@
     if (!toc) return;
     const links = [...toc.querySelectorAll("a[href^='#']")], secs = links.map((a) => document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean), btn = toc.querySelector(".pj-tocb");
     const mark = (id) => { links.forEach((a) => { const on = a.getAttribute("href") === `#${id}`; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }); const cur = links.find((a) => a.classList.contains("on")); if (btn) btn.querySelector("span").textContent = cur ? `· ${cur.textContent}` : ""; };
-    if ("IntersectionObserver" in window) {
-      const seen = new Map(), io = new IntersectionObserver((es) => { es.forEach((e) => seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null)); const vis = secs.filter((x) => seen.get(x.id) != null); if (vis.length) mark(vis[0].id); }, { rootMargin: "-90px 0px -55% 0px" });
-      secs.forEach((x) => io.observe(x));
-    }
+    // where you are: the last section whose top has passed a line just under the header; at the very bottom, the last one.
+    // A click lights its own section at once and holds it while the page scrolls there.
+    let hold = null, holdT = 0, raf = 0;
+    const line = () => (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 84) + 24;
+    const spy = () => {
+      raf = 0;
+      if (!secs.length || !secs[0].offsetParent) return;          // Guidelines hidden: nothing to follow
+      if (hold) { mark(hold); return; }
+      const L = line(); let cur = secs[0].id;
+      secs.forEach((x) => { if (x.getBoundingClientRect().top <= L) cur = x.id; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1].id;
+      mark(cur);
+    };
+    const later = () => { if (!raf) raf = requestAnimationFrame(spy); };
+    addEventListener("scroll", () => { if (hold) { clearTimeout(holdT); holdT = setTimeout(() => { hold = null; later(); }, 180); } later(); }, { passive: true });
+    addEventListener("resize", later);
+    links.forEach((a) => a.addEventListener("click", () => { hold = a.getAttribute("href").slice(1); mark(hold); clearTimeout(holdT); holdT = setTimeout(() => { hold = null; later(); }, 1500); }));
+    document.addEventListener("pj:tab", (e) => { if (e.detail === "guidelines") setTimeout(later, 0); });
+    later();
     if (btn) {
       btn.hidden = false;
       const close = () => { toc.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); };
       btn.addEventListener("click", () => { const o = !toc.classList.contains("open"); toc.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); });
       links.forEach((a) => a.addEventListener("click", close));
+      document.addEventListener("click", (e) => { if (toc.classList.contains("open") && !toc.contains(e.target)) close(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && toc.classList.contains("open")) { close(); btn.focus(); } });
     }
     // a link into a folded part opens it
@@ -176,7 +192,15 @@
     if (PTABS.includes(h)) return showTab(h);
     if (h === "register") return showTab("group");
     const el = h && document.getElementById(h), panel = el && el.closest(".pj-panel");
-    if (panel) { showTab(panel.id); el.scrollIntoView(); return; }
+    if (panel) {
+      showTab(panel.id); const go = () => el.scrollIntoView({ behavior: "instant", block: "start" }); go();
+      let moved = false; const stop = () => { moved = true; };
+      ["wheel", "touchstart", "keydown", "mousedown"].forEach((t) => addEventListener(t, stop, { once: true, passive: true }));
+      const again = () => { if (!moved) go(); };
+      [250, 900, 2000].forEach((ms) => setTimeout(again, ms)); addEventListener("load", again, { once: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+      return;
+    }
     showTab(tabNow());
   }
   $$("[data-ptab]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); if (pageTab === a.dataset.ptab) return; history.pushState(history.state, "", `#${a.dataset.ptab}`); showTab(a.dataset.ptab); }));
@@ -387,7 +411,10 @@ Plan for next week: ${e.next || ""}
         <p class="small-note">Each week: a short summary and 1 or 2 supporting documents, due on Sunday at 11:59 PM. Any member can submit or edit it during the week.</p>${chips}<div class="pj-lw">${body}</div></div>`;
       markSeen(g.id, sel, e); studentBar();
       const reset = () => { logEditing = false; picked = []; dropped = []; draftSum = null; };
-      $$("[data-lw]", box).forEach((b) => b.addEventListener("click", () => { if (logEditing && !confirm("Leave this week without saving?")) return; logWeek = +b.dataset.lw; reset(); paintLog(true); }));
+      $$("[data-lw]", box).forEach((b) => b.addEventListener("click", () => { if (logEditing && !confirm("Leave this week without saving?")) return; logWeek = +b.dataset.lw; const top = b.getBoundingClientRect().top; reset(); paintLog(true);
+        // the strip stays where it was under the finger; then the chosen week is brought into view only if it is off the screen
+        const nb = $(`[data-lw="${logWeek}"]`, box); if (nb) { window.scrollBy({ top: nb.getBoundingClientRect().top - top, behavior: "instant" }); nb.focus({ preventScroll: true }); setTimeout(() => { const n2 = $(`[data-lw="${logWeek}"]`, box); if (n2 && document.activeElement !== n2) n2.focus({ preventScroll: true }); }, 60); }
+        const wd = $(".pj-wd", box), wk = wd && wd.closest("h3"); if (wk) { const r = wk.getBoundingClientRect(); if (r.top > innerHeight - 80) wk.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }));
       $("[data-lprint]", box).addEventListener("click", () => printLog(g, logs, nameOf));
       const ed = $("[data-ledit]", box); if (ed) ed.addEventListener("click", () => { logEditing = true; paintLog(true); });
       const cn = $("[data-lcancel]", box); if (cn) cn.addEventListener("click", () => { reset(); paintLog(true); });
@@ -933,8 +960,29 @@ Plan for next week: ${e.next || ""}
         ${ai ? `<span class="pj-ai ${ai.v}">AI: ${esc(AIV[ai.v] || ai.v)}${ai.r ? `: ${esc(ai.r)}` : ""}</span>` : ""}<button type="button" class="btn ghost small" data-pair="${p.a.id}|${p.b.id}">Compare</button></li>`; };
     /* the review panel: one group, in the page */
     // the side panel: beside the view on a wide screen, over the page (full screen) on a tablet or phone
-    const shut = () => { const r = $("#pjRev"); r.hidden = true; r.innerHTML = ""; r.dataset.kind = ""; $(".pj-lay", lec).classList.remove("side"); document.documentElement.classList.remove("pj-lock"); openId = openPeer = openMark = null; $$(".pj-grb.on", lec).forEach((b) => b.classList.remove("on")); };
-    const closeRev = () => { const back = lec.querySelector(".pj-grb:focus") ? null : document.querySelector(`[data-open="${openId}"],[data-peer="${openPeer}"],[data-mrow="${openMark}"]`); shut(); if (layer) { const l = layer; layer = null; l.closed(); } if (back) back.focus({ preventScroll: true }); };
+    // remember where the panel was opened from, so closing it puts the page (and the keyboard) back there
+    let ret = null;
+    const SEL = "[data-lcell],[data-open],[data-peer],[data-mrow]";
+    const selOf = (t) => { for (const k of ["lcell", "open", "peer", "mrow"]) if (t.dataset[k] !== undefined) return `[data-${k}="${t.dataset[k]}"]`; return null; };
+    lec.addEventListener("click", (e) => { const t = e.target.closest(SEL); if (t && !t.closest("#pjRev") && $("#pjRev").hidden) ret = { sel: selOf(t), top: t.getBoundingClientRect().top, y: scrollY }; }, true);
+    const putBack = (r0) => {
+      const el = r0.sel && lec.querySelector(`#pjView ${r0.sel}`);
+      const y = el && !NARROW.matches ? scrollY + el.getBoundingClientRect().top - r0.top : r0.y;
+      window.scrollTo({ top: Math.max(0, y), behavior: "instant" });
+      if (el && (!document.activeElement || document.activeElement === document.body)) el.focus({ preventScroll: true });
+      return el;
+    };
+    const restore = () => {
+      const r0 = ret; ret = null; if (!r0) return;
+      const el = putBack(r0); if (el) el.focus({ preventScroll: true });
+      let moved = false; const mv = () => { moved = true; }; ["wheel", "touchmove", "keydown"].forEach((t) => addEventListener(t, mv, { once: true, passive: true }));
+      const again = () => { if (!moved) putBack(r0); };
+      // removing the panel's Back step can make the browser restore an old scroll position: put it back again after that
+      const t0 = Date.now(); addEventListener("popstate", () => { if (Date.now() - t0 < 700) setTimeout(again, 0); }, { once: true });
+      [120, 350].forEach((ms) => setTimeout(again, ms));
+    };
+    const shut = () => { const r = $("#pjRev"); r.hidden = true; r.innerHTML = ""; r.dataset.kind = ""; $(".pj-lay", lec).classList.remove("side"); document.documentElement.classList.remove("pj-lock"); openId = openPeer = openMark = null; $$(".pj-grb.on", lec).forEach((b) => b.classList.remove("on")); restore(); };
+    const closeRev = () => { shut(); if (layer) { const l = layer; layer = null; l.closed(); } };
     function panel(html, kind = "group", refresh) {
       const r = $("#pjRev"), keep = refresh ? r.scrollTop : 0;
       r.innerHTML = `<div class="pj-revin"><button type="button" class="pj-close" data-close aria-label="Close the panel">✕ Close</button>${html}</div>`; r.hidden = false; r.dataset.kind = kind;
