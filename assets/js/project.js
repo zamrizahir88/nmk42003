@@ -126,8 +126,7 @@
     const tl = document.getElementById("pjTime");
     if (tl) tl.innerHTML = [[7, 7, "Release", "The brief, group registration and title proposals open on this page."],
       [8, 8, "Groups and title proposals", "Mini project briefing. Register your group and submit your title proposal on this page by Sunday, 11:59 PM."],
-      [9, 9, "Block diagram (mid-term break)", "The block diagram of your system, submitted on URLearn."],
-      [10, 14, "Progress logbook", "One logbook entry per group each week on this page: what was done, by whom, problems met and the plan for next week."],
+      [10, 14, "Progress logbook", "Each week your group submits on this page a short summary (progress, problems met and plan for next week) with 1 or 2 supporting documents, such as your block diagram, flow chart, circuit drawing or photos of your work. Due Sunday at 11:59 PM; after that the week is locked."],
       [12, 12, "Progress check", "Sensors read by the ESP32; calibration started."],
       [14, 14, "Discussion", "Mini project discussion with the lecturers."],
       [15, 15, "Demonstration", "Group technical demonstration and individual oral verification. Submit the report on URLearn, and the peer evaluation on this page."]]
