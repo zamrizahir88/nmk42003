@@ -132,9 +132,33 @@
       [15, 15, "Demonstration", "Group technical demonstration and individual oral verification. Submit the report on URLearn, and the peer evaluation on this page."]]
       .map(([a, b, t, d]) => `<li class="${w >= a && w <= b ? "now" : w > b ? "past" : ""}"><span class="pj-tw">Week ${a}${b > a ? ` to ${b}` : ""}<small>${span(a, b)}</small></span><span><b>${t}</b>${d}</span></li>`).join("");
     const ex = document.getElementById("pjExamples");
-    if (ex) ex.innerHTML = EXAMPLES.map(([ind, rows]) => `<h3 class="h3">${IND[ind]}</h3><div class="pj-scroll"><table class="pj-table pj-ex"><thead><tr><th scope="col">Title</th><th scope="col">Sensors</th><th scope="col">3 conditions</th><th scope="col">Actuators and outputs</th><th scope="col">Calibration reference</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
+    if (ex) ex.innerHTML = EXAMPLES.map(([ind, rows]) => `<details class="pj-fold"><summary><span class="pj-ft">${IND[ind]} <small>(${rows.length} examples)</small></span><span class="pj-fs2"></span></summary><div class="pj-fb"><div class="pj-scroll"><table class="pj-table pj-ex"><thead><tr><th scope="col">Title</th><th scope="col">Sensors</th><th scope="col">3 conditions</th><th scope="col">Actuators and outputs</th><th scope="col">Calibration reference</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div></details>`).join("");
+    guideUX();
   })();
+  /* ---------- Guidelines: the side menu shows where you are; on phones it is a "Sections" menu; wide tables become cards ---------- */
+  function guideUX() {
+    const toc = document.querySelector(".pj-toc");
+    // rubric and example tables: each cell knows its column name, so a phone can show the table as cards
+    document.querySelectorAll(".pj-rub, .pj-ex, .pj-marks").forEach((t) => { const hs = [...t.querySelectorAll("thead th")].map((h) => h.textContent.trim()); t.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((c, i) => c.setAttribute("data-label", hs[i] || ""))); t.classList.add("pj-cards"); });
+    if (!toc) return;
+    const links = [...toc.querySelectorAll("a[href^='#']")], secs = links.map((a) => document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean), btn = toc.querySelector(".pj-tocb");
+    const mark = (id) => { links.forEach((a) => { const on = a.getAttribute("href") === `#${id}`; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }); const cur = links.find((a) => a.classList.contains("on")); if (btn) btn.querySelector("span").textContent = cur ? `· ${cur.textContent}` : ""; };
+    if ("IntersectionObserver" in window) {
+      const seen = new Map(), io = new IntersectionObserver((es) => { es.forEach((e) => seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null)); const vis = secs.filter((x) => seen.get(x.id) != null); if (vis.length) mark(vis[0].id); }, { rootMargin: "-90px 0px -55% 0px" });
+      secs.forEach((x) => io.observe(x));
+    }
+    if (btn) {
+      btn.hidden = false;
+      const close = () => { toc.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); };
+      btn.addEventListener("click", () => { const o = !toc.classList.contains("open"); toc.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o)); });
+      links.forEach((a) => a.addEventListener("click", close));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && toc.classList.contains("open")) { close(); btn.focus(); } });
+    }
+    // a link into a folded part opens it
+    const openTo = () => { const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); const d = el && el.closest("details.pj-fold"); if (d) d.open = true; };
+    addEventListener("hashchange", openTo); openTo();
+  }
 
   /* ---------- the page's three tabs: #guidelines, #group, #progress (a guideline section's own link opens Guidelines) ---------- */
   const PTABS = ["guidelines", "group", "progress"];
@@ -157,6 +181,13 @@
   }
   $$("[data-ptab]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); if (pageTab === a.dataset.ptab) return; history.pushState(history.state, "", `#${a.dataset.ptab}`); showTab(a.dataset.ptab); }));
   addEventListener("hashchange", fromHash);
+  // the bar's links switch the page tab (after a lecturer's own handler has chosen the view inside it)
+  document.getElementById("pjBar").addEventListener("click", (e) => {
+    const a = e.target.closest("a[href^='#']"); if (!a) return;
+    const t = a.getAttribute("href").slice(1); if (!PTABS.includes(t)) return;
+    e.preventDefault();
+    setTimeout(() => { if (pageTab !== t) { history.pushState(history.state, "", `#${t}`); showTab(t); } else document.dispatchEvent(new CustomEvent("pj:tab", { detail: t })); window.scrollTo({ top: Math.min(window.scrollY, (document.getElementById(t) || document.body).offsetTop - 80) }); }, 0);
+  });
   addEventListener("popstate", () => { const h = location.hash.slice(1); if (PTABS.includes(h) && h !== pageTab) showTab(h); });
   fromHash();
 
@@ -182,6 +213,8 @@
     try { const d = await db.collection("meta").doc("classmates").get(); mates = d.exists ? (d.data().list || []) : []; } catch (e) { mates = []; }
     student();
   }
+  // the bar under the page tabs: the student's project at a glance, or the class at a glance for lecturers
+  function bar(html) { const b = document.getElementById("pjBar"); if (b) { b.innerHTML = html || ""; b.hidden = !html; } }
   function gate(html) {
     [host, host2].forEach((h) => { if (!h) return; h.innerHTML = `<div class="pj-gate">${html}</div>`; const b = $("[data-signin]", h); if (b) b.addEventListener("click", () => A.signIn()); });
   }
@@ -207,6 +240,12 @@
   const logState = (e, w, g) => (e ? "ok" : nowMs() < weekStart(w) ? "soon" : nowMs() <= weekEnd(w) ? "open" : reopenOf(g, w) ? "reopen" : "missing");
   const LOGS = { ok: "✓ Submitted", missing: "Missing", open: "This week", soon: "Not open yet", reopen: "Reopened" };
   const dayOf = (t) => { const d = new Date(t + 8 * 3600000); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()]} ${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]}`; };
+  const SQ5 = { ok: "✓", missing: "✗", open: "●", soon: "·", reopen: "🔓" };
+  const leftOf = (w) => { const d = (weekEnd(w) - nowMs()) / 86400000; return d < 1 ? "due tonight" : d < 2 ? "1 day left" : `${Math.floor(d)} days left`; };
+  // a lecturer's comment the group hasn't opened yet (kept on this device only: not an "nmk-" key, so it never syncs)
+  const SEEN = "nmkpjseen", seenGet = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || {}; } catch (e) { return {}; } };
+  const isNewCmt = (gid, w, e) => !!(e && e.comment && e.comment.text && ms(e.comment.at) > (seenGet()[`${gid}_${w}`] || 0));
+  const markSeen = (gid, w, e) => { if (!isNewCmt(gid, w, e)) return; try { const o = seenGet(); o[`${gid}_${w}`] = ms(e.comment.at); localStorage.setItem(SEEN, JSON.stringify(o)); } catch (x) { /* private mode */ } };
   const TEMPLATE = "Progress:\n\nProblems met:\n\nPlan for next week:\n";
   const FILE_MAX = 10 * 1024 * 1024, MAXF = 2, PART = 900000, FTYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
   const filesOf = (e) => Object.entries((e && e.files) || {}).map(([k, f]) => Object.assign({ k }, f)).sort((a, b) => (a.at || 0) - (b.at || 0));
@@ -223,7 +262,7 @@
       : `<dl class="pj-dl"><dt>What we did</dt><dd>${esc(e.done)}</dd><dt>Who did what</dt><dd><ul>${g.memberM.map((m) => `<li><strong>${esc(nm(m))}</strong>: ${esc((e.members || {})[m] || "–")}</li>`).join("")}</ul></dd><dt>Problems</dt><dd>${esc(e.problems || "–")}</dd><dt>Plan for next week</dt><dd>${esc(e.next || "–")}</dd></dl>`;
     return `${text}<h4 class="pj-fh">Supporting Documents</h4>${fs.length ? `<ul class="pj-files">${fs.map((f) => fileLi(f, opts)).join("")}</ul>` : `<p class="pj-warn">No document.</p>`}
       <p class="small-note">Submitted by ${esc(e.byName || e.by)}, ${esc(when(e.at))}${ms(e.at) > weekEnd(w) ? " (in a reopened week)" : ""}${e.editedAt ? ` · edited ${esc(when(e.editedAt))}${e.editedByName ? ` by ${esc(e.editedByName)}` : ""}` : ""}</p>
-      ${e.comment && e.comment.text ? `<div class="pj-cmt"><strong>Lecturer's comment:</strong> ${esc(e.comment.text)} <small>${esc(when(e.comment.at))}</small></div>` : ""}`;
+      ${e.comment && e.comment.text && !opts.noComment ? `<div class="pj-cmt"><strong>Lecturer's comment:</strong> ${esc(e.comment.text)} <small>${esc(when(e.comment.at))}</small></div>` : ""}`;
   }
   // print the whole logbook, or save it as a PDF, for the report (the summary and the names of the documents)
   function printLog(g, logs, names) {
@@ -279,14 +318,22 @@
      STUDENTS
      ===================================================================== */
   function student() {
-    host.innerHTML = `<div id="pjView"><p class="small-note">Loading…</p></div><section class="pj-tsec" aria-labelledby="pjTitlesH"><span class="pj-over">For the whole class</span><h2 class="pj-h2" id="pjTitlesH">Approved Titles</h2><div id="pjTitles"></div></section>`;
+    host.innerHTML = `<div id="pjView"><p class="small-note">Loading…</p></div><section class="pj-tsec" aria-labelledby="pjTitlesH"><span class="pj-over">For the whole class</span><h2 class="pj-h2" id="pjTitlesH">Approved Titles</h2><div id="pjTfilt"></div><div id="pjTitles"></div></section>`;
     if (host2) host2.innerHTML = `<div id="pjLog"></div><div id="pjPeer"></div>`;
     let mineG = null, invites = [], claims = {}, titles = [], editing = false, draft = null, shown = "";
     let logs = {}, logSubs = [], logGid = null, logWeek = null, logEditing = false, picked = [], dropped = [], draftSum = null;
     function fail(e) { $("#pjView").innerHTML = `<p class="small-note">Could not load your group (${esc(e.code || e)}). Reload the page to try again.</p>`; }
+    function studentBar() {
+      const cw = curWeek(), inW = cw >= LOG_WEEKS[0] && cw <= LOG_WEEKS[LOG_WEEKS.length - 1], g = mineG;
+      if (!g) return bar(`<span class="pj-bk">My project</span>${invites.filter((x) => x.status !== "approved").length ? `<a href="#group" class="warn">You have an invitation to a group ›</a>` : beforeDue() ? `<a href="#group" class="warn">You are not in a group yet: register by ${esc(when(dueMs()))} ›</a>` : `<span class="warn">You are not in a group. Please see your lecturer.</span>`}`);
+      const e = logs[cw];
+      bar(`<span class="pj-bk">My project</span><a href="#group" class="pj-bg"><b>${g.no ? esc(gtag(g.no)) : "Your group"}</b> ${esc((g.proposal && g.proposal.title) || "No title yet")}</a><span class="pj-st ${g.status}">${STATUS[g.status]}</span>
+        ${g.status === "amend" ? `<a href="#group" class="warn">Change your proposal ›</a>` : ""}${g.status === "approved" && inW ? (e ? `<a href="#progress" class="ok">✓ Week ${cw} logbook submitted ›</a>` : `<a href="#progress" class="warn">Week ${cw} logbook: not submitted · ${leftOf(cw)} ›</a>`) : ""}${LOG_WEEKS.some((w) => isNewCmt(g.id, w, logs[w])) ? `<a href="#progress">💬 New comment from your lecturer ›</a>` : ""}${meta.peer ? `<a href="#progress">Peer evaluation open ›</a>` : ""}`);
+    }
     function paint() {
       const v = $("#pjView"), tt = $("#pjTitles");
-      if (tt) tt.innerHTML = titleList(titles, false);
+      studentBar();
+      if (tt) { const f = $("#pjTfilt"); if (f && !f.dataset.on) tfWire(f, tt); tt.innerHTML = titleList(titles, false); tfApply(tt); }
       // keep a half-typed proposal: only redraw the form when the group itself changed
       const sig = JSON.stringify([mineG && [mineG.id, mineG.status, mineG.memberM, mineG.inviteM, mineG.declinedM, mineG.leader, mineG.review, mineG.version, mineG.no, editing ? 0 : mineG.proposal], invites.map((g) => [g.id, g.memberM, g.inviteM]), editing]);
       if (editing && sig === shown && $("#pjForm")) { checks(); return; }
@@ -311,10 +358,11 @@
       const g = mineG, cw = curWeek();
       if (cw < LOG_WEEKS[0]) { box.innerHTML = `<div class="pj-card"><h2 class="h3">Progress Logbook</h2><p>Your group's weekly logbook opens in week ${LOG_WEEKS[0]} (${dayOf(weekStart(LOG_WEEKS[0]))}). Each week your group writes a short summary of its progress and attaches 1 or 2 supporting documents. Each week is due on Sunday at 11:59 PM.</p></div>`; return; }
       const sel = logWeek || Math.min(LOG_WEEKS[LOG_WEEKS.length - 1], Math.max(LOG_WEEKS[0], cw)), e = logs[sel], st = logState(e, sel, g), open = canEdit(g, sel), ro = reopenOf(g, sel);
-      const chips = LOG_WEEKS.map((w) => { const s2 = logState(logs[w], w, g), n = filesOf(logs[w]).length; return `<button type="button" class="pj-wk ${s2}" data-lw="${w}" aria-pressed="${w === sel}">Week ${w}<small>${LOGS[s2]}${n ? ` · 📎 ${n}` : ""}${logs[w] && logs[w].comment && logs[w].comment.text ? " · 💬" : ""}</small></button>`; }).join("");
+      const chips = `<ol class="pj-tl5" aria-label="Weeks">${LOG_WEEKS.map((w) => { const s2 = logState(logs[w], w, g), n = filesOf(logs[w]).length, cm = logs[w] && logs[w].comment && logs[w].comment.text, nw = isNewCmt(g.id, w, logs[w]);
+        return `<li><button type="button" class="pj-t5 ${s2}" data-lw="${w}" aria-pressed="${w === sel}" aria-label="Week ${w}: ${LOGS[s2]}${n ? `, ${n} document${n === 1 ? "" : "s"}` : ""}${cm ? `, lecturer's comment${nw ? " (new)" : ""}` : ""}"><b>W${w}</b><i aria-hidden="true">${SQ5[s2]}</i><small aria-hidden="true">${LOGS[s2]}</small><em aria-hidden="true">${n ? `📎${n}` : ""}${cm ? `<span class="${nw ? "new" : ""}">💬${nw ? " new" : ""}</span>` : ""}</em></button></li>`; }).join("")}</ol>`;
       const head = `<h3 class="h3">Week ${sel} <small class="pj-wd">${dayOf(weekStart(sel))} to ${dayOf(weekEnd(sel))}</small></h3>`;
       const due = ro ? `<p class="pj-due reopen">🔓 Your lecturer reopened this week for your group until <strong>${esc(when(ro))}</strong>.</p>`
-        : open ? `<p class="pj-due">Due <strong>Sunday ${dayOf(weekEnd(sel)).slice(4)}, 11:59 PM</strong>. You can edit it until then; after that it is locked.</p>` : "";
+        : open ? `<p class="pj-due"><span class="pj-left">${leftOf(sel)}</span> Due <strong>Sunday ${dayOf(weekEnd(sel)).slice(4)}, 11:59 PM</strong>. You can edit it until then; after that it is locked.</p>` : "";
       let body;
       if (st === "soon") body = `${head}<p class="small-note">Week ${sel} opens on ${dayOf(weekStart(sel))}.</p>`;
       else if (!open) body = `${head}${e ? logEntry(e, g, sel, nameOf) : `<p class="pj-warn">Missing: nothing was submitted for this week.</p>`}<p class="small-note">🔒 This week is closed and can't be changed.</p>`;
@@ -336,7 +384,8 @@ Plan for next week: ${e.next || ""}
           <div class="pj-row"><button class="btn" data-lsub>${e ? "Save the changes" : `Submit week ${sel}`}</button>${e ? `<button type="button" class="btn ghost" data-lcancel>Cancel</button>` : ""}</div><p class="pj-err" id="pjLerr" role="alert"></p></form>`;
       }
       box.innerHTML = `<div class="pj-card pj-log"><div class="pj-gh"><h2 class="h3">Progress Logbook</h2><button type="button" class="btn ghost small" data-lprint>🖨 Print or save as PDF</button></div>
-        <p class="small-note">Each week: a short summary and 1 or 2 supporting documents, due on Sunday at 11:59 PM. Any member can submit or edit it during the week.</p><div class="pj-weeks">${chips}</div><div class="pj-lw">${body}</div></div>`;
+        <p class="small-note">Each week: a short summary and 1 or 2 supporting documents, due on Sunday at 11:59 PM. Any member can submit or edit it during the week.</p>${chips}<div class="pj-lw">${body}</div></div>`;
+      markSeen(g.id, sel, e); studentBar();
       const reset = () => { logEditing = false; picked = []; dropped = []; draftSum = null; };
       $$("[data-lw]", box).forEach((b) => b.addEventListener("click", () => { if (logEditing && !confirm("Leave this week without saving?")) return; logWeek = +b.dataset.lw; reset(); paintLog(true); }));
       $("[data-lprint]", box).addEventListener("click", () => printLog(g, logs, nameOf));
@@ -484,7 +533,8 @@ Plan for next week: ${e.next || ""}
         ${team ? `<p class="pj-row"><button type="button" class="btn ghost small" data-leave>${n === 1 ? "Delete this group" : "Leave this group"}</button></p>` : ""}</div>`;
       let body = "";
       if (g.status === "approved" && !editing) {
-        body = `<div class="pj-card ok"><p><strong>✓ Your title is approved.</strong> ${g.review && g.review.note ? `Lecturer's note: “${esc(g.review.note)}”` : ""}</p>${proposalView(g.proposal, g)}
+        body = `<div class="pj-card ok"><p><strong>✓ Your title is approved.</strong> ${g.review && g.review.note ? `Lecturer's note: “${esc(g.review.note)}”` : ""}</p><p class="pj-aptitle">${esc(g.proposal.title)} <span class="pj-ind">${esc(IND[g.proposal.industry] || "")}</span></p>
+          <details class="pj-fold pj-fold-in"><summary><span class="pj-ft">The full proposal</span><span class="pj-fs2"></span></summary><div class="pj-fb">${proposalView(g.proposal, g)}</div></details>
           <p class="pj-row"><button type="button" class="btn ghost small" data-change>Request a title change</button></p><p class="small-note">A change goes back to your lecturer for approval. Your approved title stays until the change is approved.</p></div>`;
       } else if (g.status === "submitted" && !editing) {
         body = `<div class="pj-card"><p><strong>Submitted ${esc(when(g.submittedAt))}.</strong> Your lecturer will review it and approve it or ask for an amendment. You'll see it here and in the 🔔 bell.</p>${proposalView(g.proposal, g)}
@@ -725,10 +775,24 @@ Plan for next week: ${e.next || ""}
     const h = (g.history || []).slice().reverse();
     return h.length ? `<details class="pj-card pj-hist"><summary>History (${h.length})</summary><ul>${h.map((x) => `<li><small>${esc(when(x.at))}</small> <strong>${esc(x.by)}</strong> ${esc(x.act)}${x.title ? `: “${esc(x.title)}”` : ""}${x.note ? `<br><span class="pj-note">“${esc(x.note)}”</span>` : ""}</li>`).join("")}</ul></details>` : "";
   }
+  let tfQ = "", tfInd = "";
+  function tfWire(box, list) {
+    box.dataset.on = "1";
+    box.innerHTML = `<div class="pj-tf"><label class="vh" for="pjTq">Search the approved titles</label><input id="pjTq" class="pj-in" type="search" placeholder="Search titles, sensors or team members" autocomplete="off"><div class="pj-row" role="group" aria-label="Industry">${[["", "All"], ...Object.entries(IND).map(([k, l]) => [k, l.replace(" industry", "")])].map(([k, l]) => `<button type="button" class="chip-btn" data-tind="${k}" aria-pressed="${tfInd === k}">${esc(l)}</button>`).join("")}</div></div>`;
+    $("#pjTq", box).value = tfQ;
+    $("#pjTq", box).addEventListener("input", (e) => { tfQ = e.target.value; tfApply(list); });
+    $$("[data-tind]", box).forEach((b) => b.addEventListener("click", () => { tfInd = b.dataset.tind; $$("[data-tind]", box).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); tfApply(list); }));
+  }
+  function tfApply(list) {
+    const ws = tfQ.trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+    $$(".pj-tcard", list).forEach((c) => { const ok = (!tfInd || c.dataset.ind === tfInd) && ws.every((w) => c.dataset.q.includes(w)); c.hidden = !ok; if (ok) n++; });
+    let none = $(".pj-tnone", list); if (!none && $(".pj-titles", list)) { none = document.createElement("p"); none.className = "pj-empty pj-tnone"; list.appendChild(none); }
+    if (none) { none.hidden = !!n; none.textContent = "No approved title matches."; }
+  }
   function titleList(titles, lec) {
     if (!titles.length) return `<p class="pj-empty">No titles approved yet. Approved titles appear here for the whole class, so you can see which ideas are taken.</p>`;
     return `<p class="small-note">${titles.length} approved title${titles.length === 1 ? "" : "s"}. Choose a project that is different from these: another application, industry or sensor.</p>
-      <div class="pj-titles">${titles.map((t) => `<article class="pj-tcard"><span class="pj-no">${esc(gtag(t.no))}</span><h3>${esc(t.title)}</h3><p class="pj-ind">${esc(IND[t.industry] || "")}</p>
+      <div class="pj-titles">${titles.map((t) => `<article class="pj-tcard" data-ind="${esc(t.industry)}" data-q="${esc([t.title, t.synopsis, ...(t.sensors || []).map((x) => x.name), ...(t.outs || []), ...(t.members || []), gtag(t.no)].join(" ").toLowerCase())}"><span class="pj-no">${esc(gtag(t.no))}</span><h3>${esc(t.title)}</h3><p class="pj-ind">${esc(IND[t.industry] || "")}</p>
         <p>${esc(t.synopsis)}</p><p class="small-note"><strong>Sensors:</strong> ${(t.sensors || []).map((s) => esc(s.name)).join(", ")}<br><strong>Outputs:</strong> ${(t.outs || []).map(esc).join(", ")}</p>
         <p class="pj-team"><strong>Team:</strong> ${(t.members || []).map(esc).join(", ")}</p>${lec ? `<p class="small-note">Approved ${esc(when(t.approvedAt))}</p>` : ""}</article>`).join("")}</div>`;
   }
@@ -740,10 +804,13 @@ Plan for next week: ${e.next || ""}
     const SETS = { group: [["groups", "Groups"], ["clash", "Possible Clashes"], ["nogroup", "Not in a Group"], ["titles", "Approved Titles"]], progress: [["log", "Logbook"], ["peer", "Peer Evaluation"], ["marks", "Marks"]] };
     const lec = document.createElement("div");
     lec.innerHTML = `<div class="pj-tabs" role="tablist" aria-label="Lecturer views">${[...SETS.group, ...SETS.progress].map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="false">${t}</button>`).join("")}</div>
-      <div class="pj-review" id="pjRev" hidden></div><div id="pjView"><p class="small-note">Loading…</p></div>`;
+      <div class="pj-lay"><div id="pjView"><p class="small-note">Loading…</p></div><aside class="pj-review" id="pjRev" hidden aria-label="Details"></aside></div>`;
     host.innerHTML = ""; host.appendChild(lec);
     if (host2) host2.innerHTML = "";
-    let tab = (history.state && history.state.ptab) || "groups", groups = [], roster = [], claims = {}, titles = [], filter = "all", logFilt = "all", openId = null, layer = null, logsAll = {}, peers = [], marks = {};
+    let tab = (history.state && history.state.ptab) || "groups", groups = [], roster = [], claims = {}, titles = [], filter = "all", logFilt = "all", logView = "ov", readW = 0, cmtSaved = "", openId = null, openPeer = null, openMark = null, layer = null, logsAll = {}, peers = [], marks = {};
+    const NARROW = window.matchMedia("(max-width: 1099px)");
+    const typing = () => { const a = document.activeElement; return !!(a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName) && lec.contains(a)); };
+    $("#pjRev", lec).addEventListener("input", (e) => onMark(e)); $("#pjRev", lec).addEventListener("change", (e) => onMark(e));
     $$("[data-tab]", lec).forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; closeRev(); if (window.NMKBack) NMKBack.view({ ptab: tab }); paint(); }));
     if (window.NMKBack) NMKBack.onView((s) => { if (s.ptab) { tab = s.ptab; place(); } });
     // show the lecturer's views that belong to the open page tab (Guidelines keeps the box under Group and Title)
@@ -753,6 +820,7 @@ Plan for next week: ${e.next || ""}
       $$("[data-tab]", lec).forEach((b) => { b.hidden = !SETS[set].some(([k]) => k === b.dataset.tab); });
       if (!SETS[set].some(([k]) => k === tab)) tab = SETS[set][0][0];
       if (groups.length || roster.length) paint();
+      paintBar();
     }
     document.addEventListener("pj:tab", () => { closeRev(); place(); });
     const N = () => roster.length, threesAllowed = () => { const n = N(); return n ? Math.max(0, MAX * Math.ceil(n / MAX) - n) : 0; };
@@ -763,32 +831,18 @@ Plan for next week: ${e.next || ""}
     const nearest = (g) => groups.filter((x) => x.id !== g.id && x.proposal && x.proposal.title && x.status !== "forming").map((x) => ({ g: x, v: similarity(g.proposal, x.proposal) })).sort((a, b) => b.v - a.v);
     function settings() {
       const due = new Date(dueMs() + 8 * 3600000).toISOString().slice(0, 16), inG = Object.keys(claims).length, threes = groups.filter((g) => g.memberM.length === 3 && g.status !== "forming").length;
-      return `<div class="pj-card pj-set"><label class="pj-sw"><input type="checkbox" data-release${meta.released ? " checked" : ""}> <strong>Open to students</strong> <span>${meta.released ? "Students can register groups and submit proposals." : "Only lecturers can see this. Turn it on in week 7."}</span></label>
+      return `<details class="pj-card pj-set pj-setf"${meta.released ? "" : " open"}><summary><b>Settings</b> <span>${meta.released ? "Open to students" : "Not open to students yet"} · proposal deadline ${esc(when(dueMs()))}</span></summary>
+        <label class="pj-sw"><input type="checkbox" data-release${meta.released ? " checked" : ""}> <strong>Open to students</strong> <span>${meta.released ? "Students can register groups and submit proposals." : "Only lecturers can see this. Turn it on in week 7."}</span></label>
         <label class="pj-l" for="pjDue">Proposal deadline (Malaysia time)</label><div class="pj-row"><input type="datetime-local" id="pjDue" class="pj-in" value="${due}"><button type="button" class="btn ghost small" data-savedue>Save the deadline</button><span class="small-note" id="pjDueMsg"></span></div>
-        <p class="pj-stats"><span><b>${N()}</b> students</span><span><b>${inG}</b> in a group</span><span><b>${Math.max(0, N() - inG)}</b> not yet</span><span><b>${groups.length}</b> groups (${N() ? Math.ceil(N() / MAX) : "–"} expected)</span>
-          <span><b>${groups.filter((g) => g.status === "submitted").length}</b> to review</span><span><b>${groups.filter((g) => g.status === "approved").length}</b> approved</span><span>Groups of 3: <b>${threes}</b> of ${threesAllowed()} allowed</span></p></div>`;
+        <p class="pj-stats"><span><b>${N()}</b> students</span><span><b>${inG}</b> in a group</span><span>Groups of 3: <b>${threes}</b> of ${threesAllowed()} allowed</span></p></details>`;
     }
     function paint() {
       $$("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
       const v = $("#pjView");
-      if (tab === "titles") { v.innerHTML = titleList(titles, true); return; }
+      if (tab === "titles") { v.innerHTML = `<div id="pjTfiltL"></div><div id="pjTlistL">${titleList(titles, true)}</div>`; tfWire($("#pjTfiltL", v), $("#pjTlistL", v)); tfApply($("#pjTlistL", v)); return; }
       if (tab === "peer") return peerTab(v);
       if (tab === "marks") return marksTab(v);
-      if (tab === "log") {
-        const gs = groups.filter((g) => g.memberM.length).sort((a, b) => (a.no || 99) - (b.no || 99)), cw = Math.min(Math.max(curWeek(), LOG_WEEKS[0]), LOG_WEEKS[LOG_WEEKS.length - 1]);
-        const L = (g, w) => (logsAll[g.id] || {})[w], noCmt = (e) => e && !(e.comment && e.comment.text);
-        const sub = gs.filter((g) => L(g, cw)).length, nf = gs.reduce((a, g) => a + filesOf(L(g, cw)).length, 0), nc = gs.filter((g) => noCmt(L(g, cw))).length;
-        const show = gs.filter((g) => logFilt === "all" || (logFilt === "missing" ? !L(g, cw) : logFilt === "nocmt" ? LOG_WEEKS.some((w) => noCmt(L(g, w))) : !!reopenOf(g, g.reopen && +g.reopen.w)));
-        v.innerHTML = `<div class="pj-tiles"><div><b>${sub}<small>/${gs.length}</small></b><span>submitted, week ${cw}</span></div><div><b>${nf}</b><span>documents, week ${cw}</span></div><div><b>${nc}</b><span>not commented, week ${cw}</span></div><div><b>${gs.filter((g) => reopenOf(g, g.reopen && +g.reopen.w)).length}</b><span>weeks reopened</span></div></div>
-          <p class="small-note">Each week a group submits a summary and 1 or 2 documents by Sunday at 11:59 PM; then the week is locked. 📎 = documents, 💬 = you commented. Tap a cell to read the week, open the documents, comment, or reopen it for that group.</p>
-          <div class="pj-row pj-filt">${[["all", "All groups"], ["missing", `Missing week ${cw}`], ["nocmt", "Not commented"], ["reopen", "Reopened"]].map(([k, l]) => `<button type="button" class="chip-btn" data-lfilt="${k}" aria-pressed="${logFilt === k}">${l}</button>`).join("")}</div>
-          ${show.length ? `<div class="adm-scroll"><table class="adm pj-lgrid"><thead><tr><th scope="col">Group</th>${LOG_WEEKS.map((w) => `<th scope="col">Week ${w}<small>${gs.filter((g) => L(g, w)).length}/${gs.length} submitted</small></th>`).join("")}</tr></thead><tbody>
-            ${show.map((g) => `<tr><th scope="row">${g.no ? esc(gtag(g.no)) : "–"} <span>${esc((g.proposal && g.proposal.title) || g.memberM.map(nameOf).join(", "))}</span></th>${LOG_WEEKS.map((w) => { const e = L(g, w), st = logState(e, w, g), n = filesOf(e).length;
-              return `<td><button type="button" class="pj-cell ${st}" data-lcell="${g.id}|${w}"${!e && st === "soon" ? " disabled" : ""}>${LOGS[st]}${e ? `<small>${n ? `📎 ${n}` : "no document"}${e.comment && e.comment.text ? " · 💬" : ""}</small>` : ""}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="pj-empty">${gs.length ? "No group matches this filter." : "No groups yet."}</p>`}`;
-        $$("[data-lcell]", v).forEach((b) => b.addEventListener("click", () => { const [gid, w] = b.dataset.lcell.split("|"); logPanel(gid, +w); }));
-        $$("[data-lfilt]", v).forEach((b) => b.addEventListener("click", () => { logFilt = b.dataset.lfilt; paint(); }));
-        return;
-      }
+      if (tab === "log") return logTab(v);
       if (tab === "nogroup") {
         const free = roster.filter((r) => !claims[String(r.matric)]).sort((a, b) => (a.name < b.name ? -1 : 1));
         v.innerHTML = `<p class="small-note">${free.length} of ${N()} students are not in a group yet. To place one, open a group and use “Add a student”.</p>
@@ -802,15 +856,19 @@ Plan for next week: ${e.next || ""}
         $$("[data-pair]", v).forEach((b) => b.addEventListener("click", () => { const [a, c] = b.dataset.pair.split("|"); compare(a, c); }));
         return;
       }
-      const list = groups.filter((g) => filter === "all" || g.status === filter).sort((a, b) => (["submitted", "amend", "forming", "approved"].indexOf(a.status) - ["submitted", "amend", "forming", "approved"].indexOf(b.status)) || ((a.no || 99) - (b.no || 99)) || (ms(a.submittedAt) - ms(b.submittedAt)));
-      v.innerHTML = `${settings()}<div class="pj-row pj-filt">${[["all", "All"], ["submitted", "To review"], ["amend", "Amendment requested"], ["approved", "Approved"], ["forming", "Forming"]].map(([k, l]) => `<button type="button" class="chip-btn" data-filt="${k}" aria-pressed="${filter === k}">${l} (${k === "all" ? groups.length : groups.filter((g) => g.status === k).length})</button>`).join("")}
+      const ORDER = ["submitted", "amend", "forming", "approved"];
+      const list = groups.filter((g) => filter === "all" || g.status === filter).sort((a, b) => (ORDER.indexOf(a.status) - ORDER.indexOf(b.status)) || ((a.no || 99) - (b.no || 99)) || (ms(a.submittedAt) - ms(b.submittedAt)));
+      const inG = Object.keys(claims).length, cnt = (s) => groups.filter((g) => g.status === s).length;
+      v.innerHTML = `<div class="pj-tiles">${tile(groups.length, `groups (${N() ? Math.ceil(N() / MAX) : "–"} expected)`)}${tile(cnt("submitted"), "to review", cnt("submitted") ? "warn" : "")}${tile(cnt("amend"), "amendment requested")}${tile(cnt("approved"), "approved", "ok")}${tile(Math.max(0, N() - inG), "students not in a group", N() - inG > 0 ? "warn" : "")}</div>
+        ${settings()}
+        <div class="pj-row pj-filt">${[["all", "All"], ["submitted", "To review"], ["amend", "Amendment requested"], ["approved", "Approved"], ["forming", "Forming"]].map(([k, l]) => `<button type="button" class="chip-btn" data-filt="${k}" aria-pressed="${filter === k}">${l} (${k === "all" ? groups.length : cnt(k)})</button>`).join("")}
         <button type="button" class="btn ghost small" data-csv>Download CSV</button></div>
-        ${list.length ? `<div class="adm-scroll"><table class="adm pj-tab"><thead><tr><th scope="col">Group</th><th scope="col">Title</th><th scope="col">Members</th><th scope="col">Status</th><th scope="col">Closest match</th><th scope="col"></th></tr></thead><tbody>
-          ${list.map((g) => { const nb = g.proposal && g.status !== "forming" ? nearest(g)[0] : null;
-            return `<tr><td>${g.no ? esc(gtag(g.no)) : "–"}</td><td>${g.proposal && g.proposal.title ? esc(g.proposal.title) : '<span class="small-note">No title yet</span>'}</td>
-              <td>${g.memberM.map((m) => esc(nameOf(m))).join("<br>")}${g.inviteM.length ? `<br><small>+ ${g.inviteM.length} invited</small>` : ""}</td><td><span class="pj-st ${g.status}">${STATUS[g.status]}</span>${g.submittedAt && g.status === "submitted" ? `<br><small>${esc(when(g.submittedAt))}</small>` : ""}</td>
-              <td>${nb ? `<span class="pj-lv ${level(nb.v)}" title="Similarity ${Math.round(nb.v * 100)}%">${LEVEL[level(nb.v)]}</span><br><small>${esc(nb.g.proposal.title)}</small>` : "–"}</td>
-              <td><button type="button" class="btn small${g.status === "submitted" ? "" : " ghost"}" data-open="${g.id}">${g.status === "submitted" ? "Review" : "Open"}</button></td></tr>`; }).join("")}</tbody></table></div>` : `<p class="pj-empty">No groups here yet.</p>`}`;
+        ${list.length ? `<ul class="pj-glist">${list.map((g) => { const nb = g.proposal && g.status !== "forming" ? nearest(g)[0] : null;
+          return `<li><button type="button" class="pj-grb${openId === g.id ? " on" : ""}" data-open="${g.id}"><span class="pj-gno">${g.no ? esc(gtag(g.no)) : "–"}</span>
+            <span class="pj-gtt"><b>${g.proposal && g.proposal.title ? esc(g.proposal.title) : "No title yet"}</b><small>${g.memberM.map((m) => esc(nameOf(m))).join(" · ")}${g.inviteM.length ? ` · +${g.inviteM.length} invited` : ""}</small></span>
+            <span class="pj-gst"><span class="pj-st ${g.status}">${STATUS[g.status]}</span>${g.submittedAt && g.status === "submitted" ? `<small>${esc(when(g.submittedAt))}</small>` : ""}</span>
+            <span class="pj-gcl">${nb ? `<span class="pj-lv ${level(nb.v)}" title="Similarity ${Math.round(nb.v * 100)}%">${LEVEL[level(nb.v)]}</span><small>${esc(nb.g.proposal.title)}</small>` : ""}</span>
+            <span class="pj-go">${g.status === "submitted" ? "Review" : "Open"} ›</span></button></li>`; }).join("")}</ul>` : `<p class="pj-empty">No groups here yet.</p>`}`;
       $$("[data-filt]", v).forEach((b) => b.addEventListener("click", () => { filter = b.dataset.filt; paint(); }));
       $$("[data-open]", v).forEach((b) => b.addEventListener("click", () => review(b.dataset.open)));
       $("[data-release]", v).addEventListener("change", (e) => {
@@ -826,23 +884,75 @@ Plan for next week: ${e.next || ""}
       });
       $("[data-csv]", v).addEventListener("click", csv);
     }
+    const tile = (n, label, cls = "") => `<div class="${cls}"><b>${n}</b><span>${label}</span></div>`;
+    /* Progress: the overview of every week (five small squares a group), or every group's entry for one week */
+    const SQ = { ok: "✓", missing: "✗", open: "●", soon: "·", reopen: "🔓" };
+    function logTab(v) {
+      const gs = groups.filter((g) => g.memberM.length && g.status === "approved").sort((a, b) => (a.no || 99) - (b.no || 99)), cw = Math.min(Math.max(curWeek(), LOG_WEEKS[0]), LOG_WEEKS[LOG_WEEKS.length - 1]);
+      if (!readW) readW = cw;
+      const L = (g, w) => (logsAll[g.id] || {})[w], noCmt = (e) => e && !(e.comment && e.comment.text), ro = (g) => !!(g.reopen && reopenOf(g, +g.reopen.w));
+      const fw = logView === "read" ? readW : cw, n = gs.length;
+      const show = gs.filter((g) => logFilt === "all" || (logFilt === "missing" ? !L(g, fw) : logFilt === "nocmt" ? (logView === "read" ? noCmt(L(g, fw)) : LOG_WEEKS.some((w) => noCmt(L(g, w)))) : ro(g)));
+      const sub = gs.filter((g) => L(g, cw)).length, nf = gs.reduce((a, g) => a + filesOf(L(g, cw)).length, 0), nc = gs.filter((g) => noCmt(L(g, cw))).length;
+      const head = `<div class="pj-tiles">${tile(`${sub}<small>/${n}</small>`, `submitted, week ${cw}`, sub < n && nowMs() > weekEnd(cw) - 2 * 86400000 ? "warn" : "")}${tile(nf, `documents, week ${cw}`)}${tile(nc, `not commented, week ${cw}`, nc ? "warn" : "")}${tile(gs.filter(ro).length, "weeks reopened")}</div>
+        <div class="pj-seg" role="group" aria-label="View"><button type="button" data-lv="ov" aria-pressed="${logView === "ov"}">Overview of all weeks</button><button type="button" data-lv="read" aria-pressed="${logView === "read"}">Read one week</button></div>
+        ${logView === "read" ? `<div class="pj-row pj-wsel" role="group" aria-label="Week">${LOG_WEEKS.map((w) => `<button type="button" class="chip-btn" data-rw="${w}" aria-pressed="${readW === w}"${nowMs() < weekStart(w) ? " disabled" : ""}>Week ${w} <small>${gs.filter((g) => L(g, w)).length}/${n}</small></button>`).join("")}</div>` : ""}
+        <div class="pj-row pj-filt">${[["all", "All groups"], ["missing", `Missing week ${fw}`], ["nocmt", "Not commented"], ["reopen", "Reopened"]].map(([k, l]) => `<button type="button" class="chip-btn" data-lfilt="${k}" aria-pressed="${logFilt === k}">${l}</button>`).join("")}</div>`;
+      let body;
+      if (!gs.length) body = `<p class="pj-empty">No approved groups yet.</p>`;
+      else if (!show.length) body = `<p class="pj-empty">No group matches this filter.</p>`;
+      else if (logView === "read") {
+        const w = readW;
+        body = `<p class="small-note">Week ${w}, ${dayOf(weekStart(w))} to ${dayOf(weekEnd(w))}: every group's summary and documents. Write your comment under each one.</p><div class="pj-rw">${show.map((g) => { const e = L(g, w), st = logState(e, w, g), c = (e && e.comment && e.comment.text) || "";
+          return `<article class="pj-rcard ${st}"><header><span class="pj-gno">${g.no ? esc(gtag(g.no)) : "–"}</span><b>${esc((g.proposal && g.proposal.title) || "")}</b><span class="pj-chip ${st}">${LOGS[st]}</span></header>
+            ${e ? `${logEntry(e, g, w, nameOf, { lec: true, open: true, noComment: true })}<div class="pj-rc"><label class="pj-l" for="pjC-${g.id}">Your comment to ${esc(gtag(g.no || 0))}</label><textarea id="pjC-${g.id}" class="pj-in" rows="2" data-cmt="${g.id}">${esc(c)}</textarea>
+              <div class="pj-row"><button type="button" class="btn small" data-csave="${g.id}">${c ? "Save the change" : "Save the comment"}</button><span class="small-note" data-cmsg="${g.id}" aria-live="polite">${cmtSaved === `${g.id}_${w}` ? "Saved ✓" : ""}</span></div></div>`
+              : `<p class="pj-warn">${nowMs() > weekEnd(w) ? "Missing: nothing was submitted." : "Not submitted yet."}</p>${nowMs() > weekEnd(w) ? `<button type="button" class="btn ghost small" data-lcell="${g.id}|${w}">Reopen this week…</button>` : ""}`}</article>`; }).join("")}</div>`;
+      } else {
+        body = `<div class="pj-ov" role="table" aria-label="Logbook of every group, weeks ${LOG_WEEKS[0]} to ${LOG_WEEKS[LOG_WEEKS.length - 1]}">
+          <div class="pj-ovr pj-ovh" role="row"><span role="columnheader">Group</span>${LOG_WEEKS.map((w) => `<span role="columnheader">W${w}<small>${gs.filter((g) => L(g, w)).length}/${n}</small></span>`).join("")}</div>
+          ${show.map((g) => `<div class="pj-ovr" role="row"><span class="pj-ovn" role="rowheader"><b>${g.no ? esc(gtag(g.no)) : "–"}</b> ${esc((g.proposal && g.proposal.title) || "")}</span>${LOG_WEEKS.map((w) => { const e = L(g, w), st = logState(e, w, g), nfi = filesOf(e).length, cm = e && e.comment && e.comment.text;
+            return `<span role="cell"><button type="button" class="pj-sq ${st}" data-lcell="${g.id}|${w}"${!e && st === "soon" ? " disabled" : ""} aria-label="${esc(gtag(g.no || 0))} week ${w}: ${LOGS[st]}${e ? `, ${nfi} document${nfi === 1 ? "" : "s"}${cm ? ", commented" : ""}` : ""}"><i aria-hidden="true">${SQ[st]}</i>${e ? `<small aria-hidden="true">📎${nfi}${cm ? " 💬" : ""}</small>` : ""}</button></span>`; }).join("")}</div>`).join("")}</div>
+          <p class="pj-legend"><span><i class="ok">✓</i> submitted</span><span><i class="missing">✗</i> missing</span><span><i class="open">●</i> this week</span><span><i class="reopen">🔓</i> reopened</span><span><i>·</i> not open yet</span><span>📎 documents · 💬 you commented</span></p>`;
+      }
+      v.innerHTML = head + body;
+      $$("[data-lcell]", v).forEach((b) => b.addEventListener("click", () => { const [gid, w] = b.dataset.lcell.split("|"); logPanel(gid, +w); }));
+      $$("[data-lfilt]", v).forEach((b) => b.addEventListener("click", () => { logFilt = b.dataset.lfilt; paint(); }));
+      $$("[data-lv]", v).forEach((b) => b.addEventListener("click", () => { logView = b.dataset.lv; paint(); }));
+      $$("[data-rw]", v).forEach((b) => b.addEventListener("click", () => { readW = +b.dataset.rw; paint(); }));
+      $$("[data-fopen]", v).forEach((b) => b.addEventListener("click", () => openDoc(b.dataset.fopen)));
+      $$("[data-csave]", v).forEach((b) => b.addEventListener("click", () => {
+        const gid = b.dataset.csave, text = $(`[data-cmt="${gid}"]`, v).value.trim(), msg = $(`[data-cmsg="${gid}"]`, v);
+        cmtSaved = `${gid}_${readW}`; db.collection("plog").doc(`${gid}_w${readW}`).update({ comment: { text, by: A.state.user.email, at: Date.now() } }).then(() => { const m2 = $(`[data-cmsg="${gid}"]`, v) || msg; m2.textContent = text ? "Saved ✓" : "Comment removed."; }).catch((err) => { msg.textContent = `Not saved (${err.code || err})`; });
+      }));
+    }
+    const openDoc = (id) => { const win = window.open("", "_blank"); if (win) { win.document.title = "Opening…"; win.document.body.textContent = "Opening the document…"; openUpload(id, win); } };
     const pairLi = (p) => { const ai = ((p.a.ai || {})[p.b.id]) || ((p.b.ai || {})[p.a.id]);
       return `<li class="pj-pair"><span class="pj-lv ${level(p.v)}">${LEVEL[level(p.v)]} · ${Math.round(p.v * 100)}%</span>
         <span><strong>${esc(p.a.no ? gtag(p.a.no) : "–")}</strong> ${esc(p.a.proposal.title)} <span class="small-note">(${STATUS[p.a.status]})</span></span><span><strong>${esc(p.b.no ? gtag(p.b.no) : "–")}</strong> ${esc(p.b.proposal.title)} <span class="small-note">(${STATUS[p.b.status]})</span></span>
         ${ai ? `<span class="pj-ai ${ai.v}">AI: ${esc(AIV[ai.v] || ai.v)}${ai.r ? `: ${esc(ai.r)}` : ""}</span>` : ""}<button type="button" class="btn ghost small" data-pair="${p.a.id}|${p.b.id}">Compare</button></li>`; };
     /* the review panel: one group, in the page */
-    const closeRev = () => { $("#pjRev").hidden = true; $("#pjRev").innerHTML = ""; openId = null; if (layer) { const l = layer; layer = null; l.closed(); } };
-    function panel(html) {
-      const r = $("#pjRev"); r.innerHTML = `<div class="pj-revin"><button type="button" class="pj-close" data-close aria-label="Close">✕ Close</button>${html}</div>`; r.hidden = false;
-      if (!layer && window.NMKBack) layer = NMKBack.layer(() => { layer = null; $("#pjRev").hidden = true; openId = null; });
-      $("[data-close]", r).addEventListener("click", closeRev); r.scrollIntoView({ block: "start" });
+    // the side panel: beside the view on a wide screen, over the page (full screen) on a tablet or phone
+    const shut = () => { const r = $("#pjRev"); r.hidden = true; r.innerHTML = ""; r.dataset.kind = ""; $(".pj-lay", lec).classList.remove("side"); document.documentElement.classList.remove("pj-lock"); openId = openPeer = openMark = null; $$(".pj-grb.on", lec).forEach((b) => b.classList.remove("on")); };
+    const closeRev = () => { const back = lec.querySelector(".pj-grb:focus") ? null : document.querySelector(`[data-open="${openId}"],[data-peer="${openPeer}"],[data-mrow="${openMark}"]`); shut(); if (layer) { const l = layer; layer = null; l.closed(); } if (back) back.focus({ preventScroll: true }); };
+    function panel(html, kind = "group", refresh) {
+      const r = $("#pjRev"), keep = refresh ? r.scrollTop : 0;
+      r.innerHTML = `<div class="pj-revin"><button type="button" class="pj-close" data-close aria-label="Close the panel">✕ Close</button>${html}</div>`; r.hidden = false; r.dataset.kind = kind;
+      $(".pj-lay", lec).classList.add("side"); if (NARROW.matches) document.documentElement.classList.add("pj-lock");
+      if (!layer && window.NMKBack) layer = NMKBack.layer(shut);
+      $("[data-close]", r).addEventListener("click", closeRev);
+      r.scrollTop = keep;
+      $$(".pj-grb", lec).forEach((b) => b.classList.toggle("on", b.dataset.open === openId || b.dataset.peer === openPeer || b.dataset.mrow === openMark));
+      if (!refresh) { const h = r.querySelector("h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
       return r;
     }
+    NARROW.addEventListener("change", () => { if (!$("#pjRev").hidden) document.documentElement.classList.toggle("pj-lock", NARROW.matches); });
+    lec.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#pjRev").hidden && !e.target.closest("textarea")) closeRev(); });
     function review(id, refresh) {
       const g = groups.find((x) => x.id === id);
       if (!g) { if (refresh) closeRev(); return; }
       if (refresh && $("#pjRev").contains(document.activeElement) && document.activeElement.tagName === "TEXTAREA") return;   // don't wipe a note being typed
-      openId = id;
+      openId = id; openPeer = openMark = null;
       const nb = g.proposal && g.status !== "forming" ? nearest(g).slice(0, 3) : [];
       const r = panel(`<div class="pj-gh"><h2 class="h3">${esc(gname(g))}</h2><span class="pj-st ${g.status}">${STATUS[g.status]}</span></div>
         <ul class="pj-mem">${g.memberM.map((m) => `<li><strong>${esc(nameOf(m))}</strong>${m === g.leader ? ' <span class="pj-tag">Created the group</span>' : ""} <small>${esc(m)}${secOf(m) ? ` · ${esc(secOf(m))} lab` : ""}</small> <button type="button" class="pj-x" data-lrm="${esc(m)}">Remove</button></li>`).join("")}
@@ -853,7 +963,7 @@ Plan for next week: ${e.next || ""}
         ${nb.length ? `<h3 class="h3">Closest Proposals</h3><ul class="pj-pairs">${nb.map((x) => pairLi({ a: g, b: x.g, v: x.v })).join("")}</ul>` : ""}
         ${g.proposal && g.status !== "forming" ? `<label class="pj-l" for="pjNote">Note to the group <span>(needed for an amendment; optional when approving)</span></label><textarea id="pjNote" class="pj-in" rows="3"></textarea>
           <div class="pj-row"><button type="button" class="btn" data-approve>${g.status === "approved" ? "Approved ✓ (approve again)" : "Approve"}</button><button type="button" class="btn ghost" data-amend>Request amendment</button></div><p class="pj-err" id="pjRevErr" role="alert"></p>` : `<p class="small-note">The group has not submitted a proposal yet.</p>`}
-        ${timeline(g)}<p class="pj-row"><button type="button" class="btn ghost small pj-danger" data-dissolve>Dissolve this group</button></p>`);
+        ${timeline(g)}<p class="pj-row"><button type="button" class="btn ghost small pj-danger" data-dissolve>Dissolve this group</button></p>`, "group", refresh);
       const ref = db.collection("pgroups").doc(g.id), err = (t) => { $("#pjRevErr", r).textContent = t; };
       $$("[data-pair]", r).forEach((b) => b.addEventListener("click", () => { const [a, c] = b.dataset.pair.split("|"); compare(a, c); }));
       if ($("#pjAdd", r)) {
@@ -890,59 +1000,80 @@ Plan for next week: ${e.next || ""}
         ref.update({ status: "amend", review: { note, at: Date.now(), by: A.state.user.email }, updatedAt: FV.serverTimestamp(), history: hist(g, "asked for an amendment", note) }).catch((e2) => err(`Could not send (${e2.code || e2}).`));
       });
     }
-    /* the peer evaluation: who rated whom (lecturers only) */
+    /* the peer evaluation: one line a group; who rated whom opens in the side panel (lecturers only) */
     function peerTab(v) {
       const gs = groups.filter((g) => g.memberM.length > 1).sort((a, b) => (a.no || 99) - (b.no || 99));
       const done = new Set(peers.map((p) => p.m)), all = gs.flatMap((g) => g.memberM), left = all.filter((m) => !done.has(m));
-      v.innerHTML = `<div class="pj-card pj-set"><label class="pj-sw"><input type="checkbox" data-peeropen${meta.peer ? " checked" : ""}> <strong>Peer evaluation open</strong> <span>${meta.peer ? "Students can submit and change their ratings." : "Open it in week 15; close it after the demonstrations so the ratings stay final."}</span></label>
-        <p class="pj-stats"><span><b>${done.size}</b> of ${all.length} students have submitted</span>${left.length ? `<span>Still to submit: ${left.map((m) => esc(nameOf(m))).join(", ")}</span>` : ""}</p></div>
-        <p class="small-note">Each cell is the total (out of 15) the rater gave: Commitment + Collaboration + Contribution. Scores of 2 or below are marked ⚠, with the rater's reason. Students never see these.</p>
-        ${gs.map((g) => { const ps = peers.filter((p) => p.gid === g.id);
-          return `<div class="pj-card pj-pg"><h3 class="h3">${g.no ? esc(gtag(g.no)) : "–"} · ${esc((g.proposal && g.proposal.title) || "")}</h3><div class="pj-scroll"><table class="pj-table"><thead><tr><th scope="col">Rater ↓ / rated →</th>${g.memberM.map((m) => `<th scope="col">${esc(nameOf(m))}</th>`).join("")}</tr></thead><tbody>
-            ${g.memberM.map((r) => { const p = ps.find((x) => x.m === r);
-              return `<tr><th scope="row">${esc(nameOf(r))}${p ? `<small class="pj-sub">${esc(when(p.at))}</small>` : '<small class="pj-sub pj-warn">not submitted</small>'}</th>${g.memberM.map((t) => { if (t === r) return `<td class="pj-self">–</td>`; const x = p && p.ratings && p.ratings[t];
-                return `<td>${x ? `<b>${x.reduce((a, b) => a + b, 0)}</b> <small>(${x.join(" + ")})</small>${x.some((y) => y <= 2) ? ` ⚠` : ""}${p.comments && p.comments[t] ? `<br><small class="pj-note">“${esc(p.comments[t])}”</small>` : ""}` : "–"}</td>`; }).join("")}</tr>`; }).join("")}
-            <tr class="tot"><th scope="row">Average received</th>${g.memberM.map((m) => { const q = peerOf(m, g, peers); return `<td><b>${q.avg === null ? "–" : round2(q.avg)}</b> <small>${q.n} rating${q.n === 1 ? "" : "s"} · ${q.avg === null ? "no change" : q.adj ? q.adj.toFixed(1) : "no change"}</small></td>`; }).join("")}</tr></tbody></table></div></div>`; }).join("") || `<p class="pj-empty">No groups yet.</p>`}`;
+      v.innerHTML = `<div class="pj-tiles">${tile(`${done.size}<small>/${all.length}</small>`, "students have rated")}${tile(gs.filter((g) => g.memberM.every((m) => done.has(m))).length, "groups complete", "ok")}${tile(peers.reduce((a, p) => a + Object.values(p.ratings || {}).filter((x) => x.some((y) => y <= 2)).length, 0), "low ratings (2 or below)", "warn")}</div>
+        <div class="pj-card pj-set"><label class="pj-sw"><input type="checkbox" data-peeropen${meta.peer ? " checked" : ""}> <strong>Peer evaluation open</strong> <span>${meta.peer ? "Students can submit and change their ratings." : "Open it in week 15; close it after the demonstrations so the ratings stay final."}</span></label>
+          ${left.length ? `<details class="pj-left"><summary>${left.length} still to submit</summary><p>${left.map((m) => esc(nameOf(m))).join(" · ")}</p></details>` : ""}</div>
+        <p class="small-note">Tap a group to see who rated whom: each total is out of 15 (Commitment + Collaboration + Contribution). Students never see these.</p>
+        ${gs.length ? `<ul class="pj-glist">${gs.map((g) => { const ps = peers.filter((p) => p.gid === g.id), avgs = g.memberM.map((m) => [m, peerOf(m, g, peers)]).filter(([, q]) => q.avg !== null).sort((a, b) => a[1].avg - b[1].avg), low = ps.reduce((a, p) => a + Object.values(p.ratings || {}).filter((x) => x.some((y) => y <= 2)).length, 0);
+          return `<li><button type="button" class="pj-grb${openPeer === g.id ? " on" : ""}" data-peer="${g.id}"><span class="pj-gno">${g.no ? esc(gtag(g.no)) : "–"}</span><span class="pj-gtt"><b>${esc((g.proposal && g.proposal.title) || "")}</b><small>${ps.length} of ${g.memberM.length} have rated</small></span>
+            <span class="pj-gst">${avgs.length ? `<span class="pj-chip ${avgs[0][1].adj ? "missing" : "ok"}">Lowest ${round2(avgs[0][1].avg)}/15</span><small>${esc(nameOf(avgs[0][0]))}</small>` : `<small>No ratings yet</small>`}</span><span class="pj-gcl">${low ? `<span class="pj-lv amber">⚠ ${low} low rating${low === 1 ? "" : "s"}</span>` : ""}</span><span class="pj-go">Open ›</span></button></li>`; }).join("")}</ul>` : `<p class="pj-empty">No groups yet.</p>`}`;
       $("[data-peeropen]", v).addEventListener("change", (e) => {
         const on = e.target.checked;
         db.collection("meta").doc("project").set({ peer: on }, { merge: true }).then(() => { meta.peer = on; paint(); }).catch((err) => { e.target.checked = !on; alertIn(v, `Could not change it (${err.code || err}).`); });
       });
+      $$("[data-peer]", v).forEach((b) => b.addEventListener("click", () => peerPanel(b.dataset.peer)));
+      if (openPeer && $("#pjRev").dataset.kind === "peer") peerPanel(openPeer, true);
     }
-    /* Project Marks: the group mark (A1 to C2) and each student's individual factor; saves as you type */
+    function peerPanel(gid, refresh) {
+      const g = groups.find((x) => x.id === gid); if (!g) return;
+      const ps = peers.filter((p) => p.gid === g.id);
+      openPeer = gid; openId = null;
+      panel(`<h2 class="h3">${g.no ? esc(gtag(g.no)) : "–"} · Peer Evaluation</h2><p class="small-note">${esc((g.proposal && g.proposal.title) || "")}</p>
+        <div class="pj-peerg">${g.memberM.map((t) => { const q = peerOf(t, g, peers);
+          return `<section class="pj-pcard"><header><b>${esc(nameOf(t))}</b><span class="pj-chip ${q.avg === null ? "soon" : q.adj ? "missing" : "ok"}">${q.avg === null ? "no ratings" : `${round2(q.avg)}/15 · ${q.adj ? q.adj.toFixed(1) : "no change"}`}</span></header>
+            <ul>${g.memberM.filter((r) => r !== t).map((r) => { const p = ps.find((x) => x.m === r), x = p && p.ratings && p.ratings[t];
+              return `<li><span>from ${esc(nameOf(r))}</span>${x ? `<b>${x.reduce((a, b) => a + b, 0)}</b><small>(${x.join(" + ")})${x.some((y) => y <= 2) ? " ⚠" : ""}</small>${p.comments && p.comments[t] ? `<em>“${esc(p.comments[t])}”</em>` : ""}` : `<small class="pj-warn">${p ? "–" : "not submitted"}</small>`}</li>`; }).join("")}</ul></section>`; }).join("")}</div>`, "peer", refresh);
+    }
+    /* Project Marks: one line a group; the marks are entered in the side panel and save as you type */
     const factorOf = (m, g, mk) => {
       const base = (D1.find((d) => d[0] === ((mk.d1 || {})[m])) || [0, 0, null])[2], q = peerOf(m, g, peers), ov = (mk.d2 || {})[m];
       const adj = ov === undefined || ov === "" ? q.adj : +ov;
       return { base, q, adj, auto: ov === undefined || ov === "", f: base === null ? null : Math.min(1, Math.max(0.6, round2(base + adj))) };
     };
     const groupMark = (mk) => PARTS.reduce((a, [k, , max]) => a + Math.min(max, Math.max(0, +((mk.parts || {})[k]) || 0)), 0);
+    const markRow = (g) => { const mk = marks[g.id] || {}, np = PARTS.filter(([k]) => (mk.parts || {})[k] !== undefined && mk.parts[k] !== "").length, nd = g.memberM.filter((m) => (mk.d1 || {})[m]).length, gm = groupMark(mk);
+      return `<span class="pj-gno">${g.no ? esc(gtag(g.no)) : "–"}</span><span class="pj-gtt"><b>${esc((g.proposal && g.proposal.title) || "No title yet")}</b><small>${g.memberM.map((m) => { const r = factorOf(m, g, mk); return `${esc(nameOf(m))}${r.f === null ? "" : ` <strong>${round2(gm * r.f * 0.15)}</strong>`}`; }).join(" · ")}</small></span>
+        <span class="pj-gst"><span class="pj-gmk">${np ? round2(gm) : "–"}<small>/100</small></span></span><span class="pj-gcl"><span class="pj-chip ${np === PARTS.length && nd === g.memberM.length ? "ok" : np || nd ? "open" : "soon"}">${np}/${PARTS.length} parts · D1 ${nd}/${g.memberM.length}</span></span><span class="pj-go">Enter marks ›</span>`; };
     function marksTab(v) {
-      const gs = groups.filter((g) => g.memberM.length).sort((a, b) => (a.no || 99) - (b.no || 99));
-      v.innerHTML = `<p class="small-note">Only lecturers see this. Group mark = A1 to C2 (out of 100). Individual factor = D1 base factor (oral verification) + D2 peer adjustment, limited to 0.6 to 1.0. Individual mark = group mark × factor; grade = individual mark × 15 / 100. Everything saves as you type.</p>
+      const gs = groups.filter((g) => g.memberM.length && g.status === "approved").sort((a, b) => (a.no || 99) - (b.no || 99));
+      const full = gs.filter((g) => { const mk = marks[g.id] || {}; return PARTS.every(([k]) => (mk.parts || {})[k] !== undefined && mk.parts[k] !== "") && g.memberM.every((m) => (mk.d1 || {})[m]); }).length;
+      v.innerHTML = `<div class="pj-tiles">${tile(`${full}<small>/${gs.length}</small>`, "groups fully marked", "ok")}${tile(gs.length - full, "still to mark", gs.length - full ? "warn" : "")}</div>
+        <p class="small-note">Only lecturers see this. Group mark = A1 to C2 (out of 100). Individual factor = D1 base factor (oral verification) + D2 peer adjustment, limited to 0.6 to 1.0. Individual mark = group mark × factor; grade = individual mark × 15 / 100. Tap a group to enter its marks: everything saves as you type. The numbers after the names are the grades (out of 15).</p>
         <p class="pj-row"><button type="button" class="btn ghost small" data-mcsv>Download the mark sheet (CSV)</button><span class="small-note" id="pjMkMsg" aria-live="polite"></span></p>
-        ${gs.map((g) => { const mk = marks[g.id] || {};
-          return `<div class="pj-card pj-mk" data-mg="${g.id}"><div class="pj-gh"><h3 class="h3">${g.no ? esc(gtag(g.no)) : "–"} · ${esc((g.proposal && g.proposal.title) || "No title yet")}</h3><span class="pj-gm">Group mark <b data-gm>${groupMark(mk)}</b> / 100</span></div>
-            <div class="pj-mparts">${PARTS.map(([k, t, max]) => `<label><span>${k} ${esc(t)}</span><span class="pj-mx"><input type="number" class="pj-in" min="0" max="${max}" step="0.5" inputmode="decimal" data-mp="${k}" value="${(mk.parts || {})[k] === undefined ? "" : esc(mk.parts[k])}"> / ${max}</span></label>`).join("")}</div>
-            <div class="pj-scroll"><table class="pj-table pj-mt"><thead><tr><th scope="col">Student</th><th scope="col">D1 oral verification</th><th scope="col">Peer average</th><th scope="col">D2 adjustment</th><th scope="col">Factor</th><th scope="col">Individual mark</th><th scope="col">Grade (15%)</th></tr></thead><tbody>
-              ${g.memberM.map((m) => `<tr data-mm="${esc(m)}"><th scope="row">${esc(nameOf(m))}<small class="pj-sub">${esc(m)}</small></th>
-                <td><select class="pj-in" data-d1="${esc(m)}"><option value="">Choose…</option>${D1.map(([k, l, f]) => `<option value="${k}"${(mk.d1 || {})[m] === k ? " selected" : ""}>${l} (${f.toFixed(1)})</option>`).join("")}</select></td>
-                <td data-pa></td><td><select class="pj-in" data-d2="${esc(m)}"><option value="">From the ratings</option>${["0", "-0.1", "-0.2"].map((x) => `<option value="${x}"${(mk.d2 || {})[m] === x ? " selected" : ""}>${x === "0" ? "No change" : x} (reviewed)</option>`).join("")}</select><small class="pj-sub" data-d2a></small></td>
-                <td data-f></td><td data-im></td><td data-gr></td></tr>`).join("")}</tbody></table></div></div>`; }).join("") || `<p class="pj-empty">No groups yet.</p>`}`;
-      $$(".pj-mk", v).forEach(calc);
-      if (!v.dataset.mk) { v.dataset.mk = "1"; v.addEventListener("input", onMark); v.addEventListener("change", onMark); }
+        ${gs.length ? `<ul class="pj-glist">${gs.map((g) => `<li><button type="button" class="pj-grb${openMark === g.id ? " on" : ""}" data-mrow="${g.id}">${markRow(g)}</button></li>`).join("")}</ul>` : `<p class="pj-empty">No approved groups yet.</p>`}`;
+      $$("[data-mrow]", v).forEach((b) => b.addEventListener("click", () => markPanel(b.dataset.mrow)));
       $("[data-mcsv]", v).addEventListener("click", markCsv);
+    }
+    function markPanel(gid) {
+      const g = groups.find((x) => x.id === gid); if (!g) return;
+      const mk = marks[g.id] || {};
+      openMark = gid; openId = null;
+      const r = panel(`<div class="pj-mk" data-mg="${g.id}"><div class="pj-gh"><h2 class="h3">${g.no ? esc(gtag(g.no)) : "–"} · Marks</h2><span class="pj-gm">Group mark <b data-gm>${round2(groupMark(mk))}</b> / 100</span></div>
+        <p class="small-note">${esc((g.proposal && g.proposal.title) || "")}</p><p class="small-note" id="pjMkMsg2" aria-live="polite">Saves as you type.</p>
+        <h3 class="pj-fh">Group Mark</h3><div class="pj-mparts">${PARTS.map(([k, t, max]) => `<label><span>${k} ${esc(t)}</span><span class="pj-mx"><input type="number" class="pj-in" min="0" max="${max}" step="0.5" inputmode="decimal" data-mp="${k}" value="${(mk.parts || {})[k] === undefined ? "" : esc(mk.parts[k])}"> / ${max}</span></label>`).join("")}</div>
+        <h3 class="pj-fh">Each Student</h3><div class="pj-mstu">${g.memberM.map((m) => `<section class="pj-mcard" data-mm="${esc(m)}"><header><b>${esc(nameOf(m))}</b><small>${esc(m)}</small></header>
+          <label>D1 oral verification<select class="pj-in" data-d1="${esc(m)}"><option value="">Choose…</option>${D1.map(([k, l, f]) => `<option value="${k}"${(mk.d1 || {})[m] === k ? " selected" : ""}>${l} (${f.toFixed(1)})</option>`).join("")}</select></label>
+          <label>D2 peer adjustment<select class="pj-in" data-d2="${esc(m)}"><option value="">From the ratings</option>${["0", "-0.1", "-0.2"].map((x) => `<option value="${x}"${(mk.d2 || {})[m] === x ? " selected" : ""}>${x === "0" ? "No change" : x} (reviewed)</option>`).join("")}</select><small data-d2a></small></label>
+          <dl class="pj-mres"><div><dt>Peer average</dt><dd data-pa></dd></div><div><dt>Factor</dt><dd data-f></dd></div><div><dt>Individual mark</dt><dd data-im></dd></div><div><dt>Grade (15%)</dt><dd data-gr></dd></div></dl></section>`).join("")}</div></div>`, "marks");
+      calc($(".pj-mk", r));
     }
     function calc(card) {
       const g = groups.find((x) => x.id === card.dataset.mg), mk = marks[g.id] || {}, gm = groupMark(mk);
       $("[data-gm]", card).textContent = round2(gm);
       $$("[data-mp]", card).forEach((i) => { const x = i.value === "" ? null : +i.value; i.classList.toggle("bad", x !== null && (isNaN(x) || x < 0 || x > +i.max)); });
-      $$("tr[data-mm]", card).forEach((tr) => {
+      $$("[data-mm]", card).forEach((tr) => {
         const m = tr.dataset.mm, r = factorOf(m, g, mk);
-        $("[data-pa]", tr).innerHTML = r.q.avg === null ? `– <small class="pj-sub">no ratings yet</small>` : `${round2(r.q.avg)} / 15<small class="pj-sub">${r.q.n} rating${r.q.n === 1 ? "" : "s"}</small>`;
+        $("[data-pa]", tr).innerHTML = r.q.avg === null ? "– <small>no ratings yet</small>" : `${round2(r.q.avg)} / 15 <small>${r.q.n} rating${r.q.n === 1 ? "" : "s"}</small>`;
         $("[data-d2a]", tr).textContent = r.auto ? `= ${r.q.adj ? r.q.adj.toFixed(1) : "no change"}` : "";
         $("[data-f]", tr).textContent = r.f === null ? "–" : r.f.toFixed(2);
         $("[data-im]", tr).textContent = r.f === null ? "–" : round2(gm * r.f);
         $("[data-gr]", tr).textContent = r.f === null ? "–" : round2(gm * r.f * 0.15);
       });
+      const row = document.querySelector(`[data-mrow="${g.id}"]`); if (row) row.innerHTML = markRow(g);
     }
     const saveT = {};
     function onMark(e) {
@@ -953,10 +1084,11 @@ Plan for next week: ${e.next || ""}
       else if (e.target.dataset.d2 !== undefined) { mk.d2 = Object.assign({}, mk.d2, { [e.target.dataset.d2]: e.target.value }); }
       else return;
       calc(card);
-      const msg = $("#pjMkMsg"); if (msg) msg.textContent = "Saving…";
+      const msgs = [$("#pjMkMsg"), $("#pjMkMsg2")].filter(Boolean), say = (t) => msgs.forEach((x) => { x.textContent = t; });
+      say("Saving…");
       clearTimeout(saveT[id]);
       saveT[id] = setTimeout(() => db.collection("pmarks").doc(id).set({ semester: SEM, gid: id, parts: mk.parts || {}, d1: mk.d1 || {}, d2: mk.d2 || {}, updatedAt: FV.serverTimestamp(), by: A.state.user.email })
-        .then(() => { delete saveT[id]; if (msg) msg.textContent = "Saved"; }).catch((err) => { delete saveT[id]; if (msg) msg.textContent = `Not saved (${err.code || err})`; }), 700);
+        .then(() => { delete saveT[id]; say("Saved ✓"); }).catch((err) => { delete saveT[id]; say(`Not saved (${err.code || err})`); }), 700);
     }
     function markCsv() {
       const q = (x) => `"${String(x == null ? "" : x).replace(/"/g, '""')}"`;
@@ -981,9 +1113,9 @@ Plan for next week: ${e.next || ""}
             : `<p class="small-note">Only this group can submit or edit week ${w} again, until the date you choose (11:59 PM that day). Other groups stay locked.${g.reopen && ms(g.reopen.until) > nowMs() ? ` This replaces the reopening of week ${g.reopen.w}.` : ""}</p>
             <div class="pj-row"><label for="pjReo">Open until</label><input type="date" id="pjReo" class="pj-in" value="${dflt}" style="width:auto"><button type="button" class="btn" data-reopen>Reopen week ${w}</button></div>`}
           <p class="small-note" id="pjReoMsg" aria-live="polite"></p></div>` : ""}
-        <p class="pj-row"><button type="button" class="btn ghost small" data-lprint2>🖨 Print this group's logbook</button></p>`);
+        <p class="pj-row"><button type="button" class="btn ghost small" data-lprint2>🖨 Print this group's logbook</button></p>`, "log");
       $("[data-lprint2]", r).addEventListener("click", () => printLog(g, logsAll[gid] || {}, nameOf));
-      $$("[data-fopen]", r).forEach((b) => b.addEventListener("click", () => { const win = window.open("", "_blank"); if (win) { win.document.title = "Opening…"; win.document.body.textContent = "Opening the document…"; openUpload(b.dataset.fopen, win); } }));
+      $$("[data-fopen]", r).forEach((b) => b.addEventListener("click", () => openDoc(b.dataset.fopen)));
       const sv = $("[data-lsave]", r);
       if (sv) sv.addEventListener("click", () => {
         const text = $("#pjLc", r).value.trim();
@@ -1029,12 +1161,18 @@ Plan for next week: ${e.next || ""}
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + rows.join("\n")], { type: "text/csv" })); a.download = `NMK42003 mini project groups ${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
     db.collection("roster").get().then((q) => { roster = q.docs.map((d) => Object.assign({ email: d.id }, d.data())).filter((r) => r.status === "active"); mates = roster.map((r) => ({ m: String(r.matric), n: r.name, s: r.section || "" })); paint(); }).catch(() => {});
-    unsubs.push(db.collection("pgroups").where("semester", "==", SEM).onSnapshot((q) => { groups = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); paint(); if (openId) review(openId, true); }, (e) => { $("#pjView").innerHTML = `<p class="small-note">Could not load the groups (${esc(e.code || e)}). If this says permission-denied, publish the latest firebase/firestore.rules.</p>`; }));
+    unsubs.push(db.collection("pgroups").where("semester", "==", SEM).onSnapshot((q) => { groups = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); if (!typing()) paint(); if (openId) review(openId, true); paintBar(); }, (e) => { $("#pjView").innerHTML = `<p class="small-note">Could not load the groups (${esc(e.code || e)}). If this says permission-denied, publish the latest firebase/firestore.rules.</p>`; }));
     unsubs.push(db.collection("pmember").where("semester", "==", SEM).onSnapshot((q) => { claims = {}; q.docs.forEach((d) => { claims[d.data().m] = d.data().gid; }); paint(); }, () => {}));
     unsubs.push(db.collection("ptitles").where("semester", "==", SEM).onSnapshot((q) => { titles = q.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => a.no - b.no); paint(); }, () => {}));
-    unsubs.push(db.collection("plog").where("semester", "==", SEM).onSnapshot((q) => { logsAll = {}; q.docs.forEach((d) => { const x = d.data(); (logsAll[x.gid] = logsAll[x.gid] || {})[x.week] = x; }); if (tab === "log" && !$("#pjLc") && !$("#pjReo")) paint(); }, () => {}));
-    unsubs.push(db.collection("ppeer").where("semester", "==", SEM).onSnapshot((q) => { peers = q.docs.map((d) => d.data()); if (tab === "peer") paint(); else if (tab === "marks") $$(".pj-mk").forEach(calc); }, () => {}));
-    unsubs.push(db.collection("pmarks").where("semester", "==", SEM).onSnapshot((q) => { q.docs.forEach((d) => { if (!saveT[d.id]) marks[d.id] = d.data(); }); if (tab === "marks" && !(document.activeElement && document.activeElement.closest && document.activeElement.closest(".pj-mk"))) paint(); }, () => {}));
+    unsubs.push(db.collection("plog").where("semester", "==", SEM).onSnapshot((q) => { logsAll = {}; q.docs.forEach((d) => { const x = d.data(); (logsAll[x.gid] = logsAll[x.gid] || {})[x.week] = x; }); if (tab === "log" && !typing()) paint(); paintBar(); }, () => {}));
+    unsubs.push(db.collection("ppeer").where("semester", "==", SEM).onSnapshot((q) => { peers = q.docs.map((d) => d.data()); if (tab === "peer" && !typing()) paint(); else if (tab === "marks") { $$(".pj-mk").forEach(calc); if (!typing()) paint(); } }, () => {}));
+    unsubs.push(db.collection("pmarks").where("semester", "==", SEM).onSnapshot((q) => { q.docs.forEach((d) => { if (!saveT[d.id]) marks[d.id] = d.data(); }); if (tab === "marks" && !typing()) paint(); }, () => {}));
+    function paintBar() {
+      const gs = groups.filter((g) => g.memberM.length), ap = gs.filter((g) => g.status === "approved"), cw = curWeek(), inW = cw >= LOG_WEEKS[0] && cw <= LOG_WEEKS[LOG_WEEKS.length - 1];
+      const sub = ap.filter((g) => (logsAll[g.id] || {})[cw]).length, nc = ap.filter((g) => { const e = (logsAll[g.id] || {})[cw]; return e && !(e.comment && e.comment.text); }).length, rv = gs.filter((g) => g.status === "submitted").length, free = Math.max(0, N() - Object.keys(claims).length);
+      bar(`<span class="pj-bk">Class at a glance</span><span><b>${gs.length}</b> groups</span>${rv ? `<a href="#group" data-bgo="groups" class="warn"><b>${rv}</b> to review ›</a>` : ""}${free && N() ? `<a href="#group" data-bgo="nogroup"><b>${free}</b> not in a group ›</a>` : ""}${inW ? `<a href="#progress" data-bgo="log"><b>${sub}/${ap.length}</b> logbooks, week ${cw} ›</a>${nc ? `<a href="#progress" data-bgo="log" class="warn"><b>${nc}</b> to comment on ›</a>` : ""}` : ""}${meta.peer ? `<a href="#progress" data-bgo="peer">Peer evaluation open ›</a>` : ""}`);
+    }
+    document.getElementById("pjBar").addEventListener("click", (e) => { const a = e.target.closest("[data-bgo]"); if (!a || !isLec) return; closeRev(); tab = a.dataset.bgo; if (tab === "log") { logView = "read"; readW = Math.min(Math.max(curWeek(), LOG_WEEKS[0]), LOG_WEEKS[LOG_WEEKS.length - 1]); logFilt = a.classList.contains("warn") ? "nocmt" : "all"; } });
     if (ms(meta.logDay0) !== DAY0) db.collection("meta").doc("project").set({ logDay0: firebase.firestore.Timestamp.fromDate(new Date(DAY0)) }, { merge: true }).then(() => { meta.logDay0 = DAY0; }).catch(() => {});
     place();
   }

@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=06122056">
-  <link rel="stylesheet" href="assets/css/assistant.css?v=06122056">
-  <link rel="stylesheet" href="assets/css/lab.css?v=06122056">
-  <link rel="stylesheet" href="assets/css/account.css?v=06122056">
-  <link rel="stylesheet" href="assets/css/game.css?v=06122056">
-  <link rel="stylesheet" href="assets/css/project.css?v=06122056">
+  <link rel="stylesheet" href="assets/css/style.css?v=12062133">
+  <link rel="stylesheet" href="assets/css/assistant.css?v=12062133">
+  <link rel="stylesheet" href="assets/css/lab.css?v=12062133">
+  <link rel="stylesheet" href="assets/css/account.css?v=12062133">
+  <link rel="stylesheet" href="assets/css/game.css?v=12062133">
+  <link rel="stylesheet" href="assets/css/project.css?v=12062133">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0b6e6e">
   <link rel="apple-touch-icon" href="assets/img/icon-180.png">
@@ -66,16 +66,26 @@
         <a href="#progress" role="tab" data-ptab="progress"><i>3</i><span>Progress<span class="pj-tl"> Monitoring</span></span></a>
       </nav>
     </div>
-
+    <div class="wrap pj-barw"><div class="pj-glance" id="pjBar" hidden></div></div>
 
     <section class="pj-panel" id="guidelines" role="tabpanel" aria-label="Guidelines">
       <div class="wrap">
         <div class="pj-gcols">
           <nav class="pj-toc" aria-label="Guideline sections">
-            <a href="#brief">Brief and Theme</a><a href="#requirements">Design Requirements</a><a href="#calibration">Sensor Calibration</a><a href="#technical">Technical Notes and Safety</a>
+            <button type="button" class="pj-tocb" aria-expanded="false" hidden>Sections <span></span></button>
+            <a href="#short">In Short</a><a href="#brief">Brief and Theme</a><a href="#requirements">Design Requirements</a><a href="#calibration">Sensor Calibration</a><a href="#technical">Technical Notes and Safety</a>
             <a href="#timeline">Timeline</a><a href="#report">Technical Report</a><a href="#assessment">Assessment and Rubric</a><a href="#examples">Example Titles</a>
           </nav>
           <div class="pj-gdoc">
+    <section class="pj-gsec pj-short" id="short" aria-labelledby="short-h">
+      <div class="group-head"><h2 id="short-h">In Short</h2><p>A summary of the main points. The full rules are in the sections below.</p></div>
+      <div class="pj-sgrid">
+        <div class="pj-sc"><b>What you build</b><p>A working IoT instrumentation prototype for ONE industry: electronics, semiconductor or energy management.</p></div>
+        <div class="pj-sc"><b>Your group</b><p>3 to 4 students, from any lab section. Every member owns a part of the system. 15% of your grade.</p></div>
+        <div class="pj-sc pj-scw"><b>It must have</b><ul><li>An ESP32, running on its own power</li><li>At least 2 sensors, one analog and calibrated</li><li>At least 2 types of actuator or output</li><li>3 conditions, each with a different response</li><li>A WiFi dashboard with analytics</li><li>A Bluetooth app</li><li>Local operation without WiFi</li><li>The limitations stated</li></ul></div>
+        <div class="pj-sc pj-scw"><b>Key dates</b><ul><li><strong>Week 8:</strong> group and title proposal</li><li><strong>Weeks 10 to 14:</strong> weekly logbook with documents</li><li><strong>Week 15:</strong> demonstration, report and peer evaluation</li></ul></div>
+      </div>
+    </section>
     <section class="pj-gsec" id="brief" aria-labelledby="brief-h">
       <div class="pj-doc">
         <div class="group-head"><h2 id="brief-h">Brief</h2>
@@ -134,7 +144,7 @@
     <section class="pj-gsec" id="calibration" aria-labelledby="cal-h">
       <div class="pj-doc">
         <div class="group-head"><h2 id="cal-h">Sensor Calibration</h2><p>Compulsory. At least one sensor in your system must be calibrated, following the method in Chapter 7 (Transducer Calibration).</p></div>
-        <ol class="pj-steps">
+        <ol class="pj-calsteps">
           <li><b>Choose a known reference</b>, for example a multimeter, a ruler or measuring tape, a protractor, known temperatures (such as ice water and room temperature), a known weight, known resistor values, or a reference sensor of stated accuracy.</li>
           <li><b>Record a calibration table</b> of the sensor output (ADC count or voltage) against the reference value at no fewer than 5 points across the working range. Repeat each point to check repeatability.</li>
           <li><b>Obtain the calibration equation</b>, for example a linear fit y = mx + c (a spreadsheet trendline or two end points), or a correction in code (offset and gain).</li>
@@ -210,7 +220,7 @@
         <div class="pj-formula"><p><b>Individual mark</b> = Group mark × Individual factor (0.6 to 1.0)</p><p><b>Contribution to your grade</b> = Individual mark × 15 / 100</p></div>
         <p>P4 (Mechanism) means you perform the tasks with confidence and without step-by-step guidance. The descriptors below describe that level of independence.</p>
 
-        <h3 class="h3">Part A: Prototype and Demonstration (50 Marks)</h3>
+        <details class="pj-fold"><summary><span class="pj-ft">Part A: Prototype and Demonstration (50 Marks)</span><span class="pj-fs2"></span></summary><div class="pj-fb">
         <div class="pj-scroll"><table class="pj-table pj-rub">
           <thead><tr><th scope="col">Criterion</th><th scope="col">Excellent</th><th scope="col">Good</th><th scope="col">Fair</th><th scope="col">Poor</th></tr></thead>
           <tbody>
@@ -218,8 +228,8 @@
             <tr><th scope="row">A2 Measurement and calibration (15)</th><td><b>13–15</b> Suitable reference; at least 5 points with repeats; equation used in the code; two or more characteristics reported and explained; reading agrees with the reference in the live check.</td><td><b>9–12</b> Equation used in the code and two characteristics reported, but little explanation or not shown live.</td><td><b>5–8</b> Calibration table and equation, but not used in the code, or only one characteristic reported.</td><td><b>0–4</b> No calibration, or readings never compared with a reference.</td></tr>
             <tr><th scope="row">A3 Reliability, build quality and safety (15)</th><td><b>13–15</b> Runs reliably through repeated tests; neat, secure wiring; correct voltage levels; low-voltage loads; safe to leave running.</td><td><b>9–12</b> Runs reliably with minor faults; wiring mostly neat; safe.</td><td><b>5–8</b> Runs with frequent faults or loose wiring; minor safety concerns.</td><td><b>0–4</b> Does not run reliably, or is unsafe (for example unprotected mains wiring).</td></tr>
           </tbody></table></div>
-
-        <h3 class="h3">Part B: Technical Report (30 Marks)</h3>
+        </div></details>
+        <details class="pj-fold"><summary><span class="pj-ft">Part B: Technical Report (30 Marks)</span><span class="pj-fs2"></span></summary><div class="pj-fb">
         <p class="small-note">The IEEE format and page limit are submission requirements and are not marked. Reports that do not follow them are returned for correction before marking.</p>
         <div class="pj-scroll"><table class="pj-table pj-rub">
           <thead><tr><th scope="col">Criterion</th><th scope="col">Excellent</th><th scope="col">Good</th><th scope="col">Fair</th><th scope="col">Poor</th></tr></thead>
@@ -228,16 +238,16 @@
             <tr><th scope="row">B2 Test and calibration results with analysis (SP3) (12)</th><td><b>10–12</b> Complete calibration and test data for all conditions; results analysed and compared with the requirements; errors explained.</td><td><b>7–9</b> Data complete; analysis mostly correct.</td><td><b>4–6</b> Data incomplete or analysis shallow.</td><td><b>0–3</b> No meaningful test or calibration data.</td></tr>
             <tr><th scope="row">B3 Limitations and interdependence (SP7, PO5) (8)</th><td><b>7–8</b> Limitations of the sensors, tools and platform clearly stated; explains how the parts depend on each other and what happens when one fails.</td><td><b>5–6</b> Main limitations and dependencies stated.</td><td><b>2–4</b> Limitations listed with little explanation.</td><td><b>0–1</b> No limitations or dependencies discussed.</td></tr>
           </tbody></table></div>
-
-        <h3 class="h3">Part C: Group Technical Demonstration (20 Marks)</h3>
+        </div></details>
+        <details class="pj-fold"><summary><span class="pj-ft">Part C: Group Technical Demonstration (20 Marks)</span><span class="pj-fs2"></span></summary><div class="pj-fb">
         <div class="pj-scroll"><table class="pj-table pj-rub">
           <thead><tr><th scope="col">Criterion</th><th scope="col">Excellent</th><th scope="col">Good</th><th scope="col">Fair</th><th scope="col">Poor</th></tr></thead>
           <tbody>
             <tr><th scope="row">C1 Live operation (10)</th><td><b>9–10</b> Demonstrates all three conditions, the WiFi dashboard, the Bluetooth app and operation without WiFi, smoothly and confidently.</td><td><b>6–8</b> Demonstrates all functions with minor hesitation or faults.</td><td><b>3–5</b> Some functions cannot be demonstrated.</td><td><b>0–2</b> Little of the system can be demonstrated.</td></tr>
             <tr><th scope="row">C2 Fault-finding or modification on request (10)</th><td><b>9–10</b> Completes the requested change (for example a new threshold) or finds a fault quickly and independently.</td><td><b>6–8</b> Completes it with minor help.</td><td><b>3–5</b> Completes it only with substantial help.</td><td><b>0–2</b> Cannot complete it.</td></tr>
           </tbody></table></div>
-
-        <h3 class="h3">Part D: Individual Factor (0.6 to 1.0)</h3>
+        </div></details>
+        <details class="pj-fold"><summary><span class="pj-ft">Part D: Individual Factor (0.6 to 1.0)</span><span class="pj-fs2"></span></summary><div class="pj-fb">
         <p>The individual factor shares the group mark fairly among the members. It is not a separate assessment of another programme outcome. It comes from two sources.</p>
         <h4 class="pj-h4">D1 Individual Oral Verification (During the Demonstration)</h4>
         <p>Each student explains and operates their own part of the system and answers 2 to 3 questions on it, plus one question on another part.</p>
@@ -263,6 +273,7 @@
           <tbody><tr><td>9.0 and above</td><td>No change</td></tr><tr><td>6.0 to 8.9</td><td>−0.1</td></tr><tr><td>Below 6.0</td><td>−0.2</td></tr></tbody></table></div>
         <div class="pj-formula"><p><b>Individual factor</b> = Base factor (D1) + Peer adjustment (D2), limited to the range 0.6 to 1.0</p></div>
         <p class="small-note">The lecturers may review a peer rating that is not supported by the evidence (for example the individual contribution table or the oral verification).</p>
+        </div></details>
       </div>
     </section>
 
@@ -293,17 +304,17 @@
 
   <footer class="site-footer" id="footer"></footer>
 
-  <script src="assets/js/data.js?v=06122056"></script>
+  <script src="assets/js/data.js?v=12062133"></script>
 
-  <script src="assets/js/schedule.js?v=06122056"></script>
-  <script src="assets/js/main.js?v=06122056"></script>
+  <script src="assets/js/schedule.js?v=12062133"></script>
+  <script src="assets/js/main.js?v=12062133"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
-  <script src="assets/js/game.js?v=06122056" defer></script>
-  <script src="assets/js/account.js?v=06122056" defer></script>
+  <script src="assets/js/game.js?v=12062133" defer></script>
+  <script src="assets/js/account.js?v=12062133" defer></script>
   <script src="assets/js/project.js?v=0112130" defer></script>
-  <script src="assets/js/assistant.js?v=06122056" defer></script>
-  <script src="assets/js/ink.js?v=06122056" defer></script>
+  <script src="assets/js/assistant.js?v=12062133" defer></script>
+  <script src="assets/js/ink.js?v=12062133" defer></script>
 </body>
 </html>
