@@ -1037,6 +1037,22 @@
       if (held(ex)) keep.push({ s: ex, p, why: "already held" }); else upd.push({ s: ex, p, ch });
     });
     mine.filter((x) => !used.has(x.id)).forEach((x) => { if (held(x)) keep.push({ s: x, why: "held, no longer in the timetable" }); else if (x.manual) keep.push({ s: x, why: "changed by you" }); else del.push(x); });
+    // a lab moved to another week: its session (same lab, part and section, not held yet) moves with it instead of being
+    // removed and made again, so it keeps its slot and every swap, lab move and added student stays with it
+    add.slice().forEach((p) => {
+      if (p.kind !== "lab" || !labNoOf(p)) return;
+      const same = (x) => x.kind === "lab" && x.section === p.section && labNoOf(x) === labNoOf(p) && partOf(x) === partOf(p);
+      const i = del.findIndex(same);
+      if (i < 0) {
+        // this section has already held this lab in its old week: it doesn't get a second one
+        const k = keep.find((x) => same(x.s) && held(x.s));
+        if (k) { add.splice(add.indexOf(p), 1); k.why = `already held; the timetable now has this lab in week ${p.week}`; }
+        return;
+      }
+      const s = del.splice(i, 1)[0];
+      add.splice(add.indexOf(p), 1);
+      upd.push({ s, p, ch: ["title", "date", "start", "end", "venue"].filter((f) => (s[f] || "") !== (p[f] || "")) });
+    });
     return { add, upd, del, keep, link };
   }
   // groups of two or more sessions on the same date, at overlapping times, for the same students; each session has a
