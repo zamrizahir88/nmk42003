@@ -258,10 +258,7 @@
      index.html (hero, team, semester, menu cards), chapters.html, schedule.html,
      assessment.html, labs.html
      ===================================================================== */
-  if ($("#heroCode")) {
-    $("#heroKicker").textContent = `${COURSE.session} · ${COURSE.faculty}`;
-    $("#heroCode").textContent = COURSE.code;
-    $("#heroName").textContent = COURSE.name;
+  if ($("#synopsis")) {   // About This Course on the home page; the banner above it is welcome.js
     $("#synopsis").textContent = COURSE.synopsis;
     const built = COURSE.topics.filter((t) => t.page).length;
     $("#facts").innerHTML = [
@@ -269,9 +266,6 @@
     ].map(([v, k]) => `<div class="stat"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
     $("#heroProg").textContent = `Offered under ${COURSE.programme}`;
     $("#heroMeta").innerHTML = `<span>Prerequisites: ${esc(COURSE.prerequisites.join(", "))}</span><span>${built} of ${COURSE.topics.length} chapters interactive</span>`;
-    const now = curWeek >= 1 && curWeek <= TOTAL_WEEKS ? COURSE.topics.filter((t) => weekNumbers(t.weeks).includes(curWeek)) : [];
-    const first = now[0] || (curWeek === 0 ? COURSE.topics[0] : null);
-    if ($("#heroBtns")) $("#heroBtns").innerHTML = `${first ? `<a class="hbtn main" href="${esc(pageOf(first))}">▶ ${curWeek === 0 ? "Start with" : "This week:"} Chapter ${first.no}</a>` : `<a class="hbtn main" href="chapters.html">Browse the chapters</a>`}<a class="hbtn alt" href="schedule.html">View the schedule</a>`;
   }
   if ($("#weekCard")) renderWeekCard();
   if ($("#nowNote")) renderNowNote();

@@ -8,12 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=12130100">
-  <link rel="stylesheet" href="assets/css/assistant.css?v=12130100">
-  <link rel="stylesheet" href="assets/css/account.css?v=12130100">
-  <link rel="stylesheet" href="assets/css/game.css?v=12130100">
-  <link rel="stylesheet" href="assets/css/kalam.css?v=12130100">
-  <link rel="stylesheet" href="assets/css/gallery.css?v=12130100">
+  <link rel="stylesheet" href="assets/css/style.css?v=12131400">
+  <link rel="stylesheet" href="assets/css/welcome.css?v=12131400">
+  <link rel="stylesheet" href="assets/css/assistant.css?v=12131400">
+  <link rel="stylesheet" href="assets/css/account.css?v=12131400">
+  <link rel="stylesheet" href="assets/css/game.css?v=12131400">
+  <link rel="stylesheet" href="assets/css/kalam.css?v=12131400">
+  <link rel="stylesheet" href="assets/css/gallery.css?v=12131400">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0b6e6e">
   <link rel="apple-touch-icon" href="assets/img/icon-180.png">
@@ -62,20 +63,24 @@
   </header>
 
   <main id="main">
-    <section class="hero">
+    <section class="hero trace" data-who="wait">
+      <svg class="tb-sig" viewBox="0 0 2400 240" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170H120q20 0 30-34t30 34t30 34t30-34H330l16-18 14 18h34l12 20 20-150 22 178 16-48h44q24-30 48 0h74q20 0 30-34t30 34t30 34t30-34h90l16-18 14 18h34l12 20 20-150 22 178 16-48h44q24-30 48 0H1200"/><path transform="translate(1200)" d="M0 170H120q20 0 30-34t30 34t30 34t30-34H330l16-18 14 18h34l12 20 20-150 22 178 16-48h44q24-30 48 0h74q20 0 30-34t30 34t30 34t30-34h90l16-18 14 18h34l12 20 20-150 22 178 16-48h44q24-30 48 0H1200"/></svg>
       <div class="wrap hero-grid">
         <div>
-          <p class="hero-kicker" id="heroKicker"></p>
-          <h1><span class="hero-code" id="heroCode"></span><span id="heroName"></span></h1>
-          <p class="hero-prog" id="heroProg"></p>
-          <p class="synopsis" id="synopsis"></p>
-          <p class="hero-btns" id="heroBtns"></p>
-          <dl class="stats" id="facts"></dl>
-          <p class="hero-meta" id="heroMeta"></p>
+          <p class="tb-hi" aria-live="polite">&nbsp;</p>
+          <div class="tb-mid"><div class="tb-name"><div class="tb-let" role="group" aria-label="TRACE: Try, Reveal, Apply, Calibrate, Excel"></div><h1><span class="hero-code">NMK42003</span><span id="heroName">Instrumentation</span></h1></div>
+          <div class="tb-box" id="tbBox" role="region" aria-label="About this letter" aria-live="polite" hidden></div></div>
+          <p class="tb-say">A transformative digital learning ecosystem for Instrumentation. <a href="showcase.html">What is TRACE? →</a></p>
+          <p class="hero-btns tb-btns"></p>
+          <div class="tb-prog"></div>
         </div>
         <aside class="week-card" id="weekCard" aria-label="This week"></aside>
       </div>
     </section>
+
+    <section class="about-c" id="about" aria-labelledby="about-h"><div class="wrap">
+      <div><span class="overline">The course</span><h2 id="about-h">About This Course</h2><p class="ab-t" id="synopsis"></p><button type="button" class="ab-more" aria-expanded="false">Read more</button><p class="ab-m" id="heroProg"></p><p class="ab-m" id="heroMeta"></p></div>
+      <dl class="stats" id="facts"></dl></div></section>
 
     <section class="block kalam-home" id="kalam" aria-labelledby="kalam-h">
       <div class="wrap">
@@ -170,18 +175,19 @@
 
   <footer class="site-footer" id="footer"></footer>
 
-  <script src="assets/js/data.js?v=12130100"></script>
+  <script src="assets/js/data.js?v=12131400"></script>
 
-  <script src="assets/js/schedule.js?v=12130100"></script>
-  <script src="assets/js/main.js?v=12130100"></script>
+  <script src="assets/js/schedule.js?v=12131400"></script>
+  <script src="assets/js/main.js?v=12131400"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
-  <script src="assets/js/game.js?v=12130100" defer></script>
-  <script src="assets/js/account.js?v=12130100" defer></script>
-  <script src="assets/js/kalam.js?v=12130100" defer></script>
-  <script src="assets/js/gallery.js?v=12130100" defer></script>
-  <script src="assets/js/assistant.js?v=12130100" defer></script>
-  <script src="assets/js/ink.js?v=12130100" defer></script>
+  <script src="assets/js/game.js?v=12131400" defer></script>
+  <script src="assets/js/account.js?v=12131400" defer></script>
+  <script src="assets/js/welcome.js?v=12131400" defer></script>
+  <script src="assets/js/kalam.js?v=12131400" defer></script>
+  <script src="assets/js/gallery.js?v=12131400" defer></script>
+  <script src="assets/js/assistant.js?v=12131400" defer></script>
+  <script src="assets/js/ink.js?v=12131400" defer></script>
 </body>
 </html>

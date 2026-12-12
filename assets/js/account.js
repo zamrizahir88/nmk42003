@@ -274,9 +274,9 @@
     if (!state.profile || state.profile.status !== "approved") { loadBell(false); return; }   // waiting for approval: checked again on every page
     // is the game released, is a survey round open? (for the menu links)
     const [mi, sv] = await Promise.all([db.collection("meta").doc("missions").get(), db.collection("meta").doc("survey").get()].map((p) => p.catch(() => null)));
-    missionsOpen = !!(mi && mi.exists && mi.data().released); missionsBat = (mi && mi.exists && mi.data().bat && mi.data().bat.p) || []; surveyOpen = svList(sv).join(",");   // the open survey rounds, e.g. "pre,mid" (several can be open since 22 Nov 2026) navMine(); hubPing();
+    missionsOpen = !!(mi && mi.exists && mi.data().released); missionsLocks = (mi && mi.exists && mi.data().locks) || {}; missionsBat = (mi && mi.exists && mi.data().bat && mi.data().bat.p) || []; surveyOpen = svList(sv).join(",");   // the open survey rounds, e.g. "pre,mid" (several can be open since 22 Nov 2026) navMine(); hubPing();
     const now = Date.now();
-    vset({ uid: u.uid, start: now, seen: now, profile: state.profile, roster: state.roster, missions: missionsOpen, mbat: missionsBat, survey: surveyOpen, bell: null });
+    vset({ uid: u.uid, start: now, seen: now, profile: state.profile, roster: state.roster, missions: missionsOpen, mlocks: missionsLocks, mbat: missionsBat, survey: surveyOpen, bell: null });
     loadBell(true);
     if (canSync()) { pull(); db.collection("users").doc(u.uid).update({ lastActive: firebase.firestore.FieldValue.serverTimestamp(), photo: u.photoURL || "" }).then(() => ls.set(ACTIVE_KEY, String(Date.now()))).catch(() => {}); }
   }
@@ -308,7 +308,7 @@
     // the same visit: what its first page read is still good (no reads)
     const v = visitOf(u.uid);
     if (v) {
-      state.profile = revive(v.profile); state.roster = revive(v.roster) || null; missionsOpen = !!v.missions; missionsBat = v.mbat || []; surveyOpen = v.survey || "";
+      state.profile = revive(v.profile); state.roster = revive(v.roster) || null; missionsOpen = !!v.missions; missionsLocks = v.mlocks || null; missionsBat = v.mbat || []; surveyOpen = v.survey || "";
       paint(); changed();
       if (v.bell) { bellUser = u.email.toLowerCase(); bellAt = v.bell.at; showBell(v.bell.items); } else loadBell(true);
       tick();
@@ -380,7 +380,7 @@
   document.body.appendChild(menu);
 
   const STATUS = { approved: "Approved", pending: "Waiting for approval", rejected: "Not approved" };
-  let missionsOpen = false, surveyOpen = "", missionsBat = [];
+  let missionsOpen = false, missionsLocks = null, surveyOpen = "", missionsBat = [];
   // the survey rounds open now, in order (meta/survey.rounds; an older single meta/survey.open still works)
   const svList = (d) => { const x = (d && d.exists && d.data()) || {}; const l = Array.isArray(x.rounds) ? x.rounds : x.open ? [x.open] : []; return ["pre", "mid", "post"].filter((k) => l.indexOf(k) >= 0); };
   function paint() {
@@ -781,5 +781,5 @@
   }
 
   window.NMKAccount = { db, auth, isAdmin, state, on: (f) => { listeners.push(f); if (state.ready) f(state); }, signIn, loadAttendance, push, SEM, refreshBell, changeEmail, boardRows, buildRankings, rankNote,
-    hub: () => ({ missions: missionsOpen, survey: surveyOpen, bell: bellItems.slice(), bellOn: !!bellUser }) };
+    hub: () => ({ missions: missionsOpen, locks: missionsLocks, survey: surveyOpen, bell: bellItems.slice(), bellOn: !!bellUser, bellBusy }) };
 })();
