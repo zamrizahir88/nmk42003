@@ -834,7 +834,7 @@ Plan for next week: ${e.next || ""}
       <div class="pj-lay"><div id="pjView"><p class="small-note">Loading…</p></div><aside class="pj-review" id="pjRev" hidden aria-label="Details"></aside></div>`;
     host.innerHTML = ""; host.appendChild(lec);
     if (host2) host2.innerHTML = "";
-    let tab = (history.state && history.state.ptab) || "groups", groups = [], roster = [], claims = {}, titles = [], filter = "all", logFilt = "all", logView = "ov", readW = 0, cmtSaved = "", openId = null, openPeer = null, openMark = null, layer = null, logsAll = {}, peers = [], marks = {};
+    let tab = (history.state && history.state.ptab) || "groups", groups = [], roster = [], claims = {}, titles = [], filter = "all", logFilt = "all", logView = "ov", readW = 0, oneG = "", noteDraft = {}, cmtSaved = "", openId = null, openPeer = null, openMark = null, layer = null, logsAll = {}, peers = [], marks = {};
     const NARROW = window.matchMedia("(max-width: 1099px)");
     const typing = () => { const a = document.activeElement; return !!(a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName) && lec.contains(a)); };
     $("#pjRev", lec).addEventListener("input", (e) => onMark(e)); $("#pjRev", lec).addEventListener("change", (e) => onMark(e));
@@ -918,23 +918,32 @@ Plan for next week: ${e.next || ""}
       const gs = groups.filter((g) => g.memberM.length && g.status === "approved").sort((a, b) => (a.no || 99) - (b.no || 99)), cw = Math.min(Math.max(curWeek(), LOG_WEEKS[0]), LOG_WEEKS[LOG_WEEKS.length - 1]);
       if (!readW) readW = cw;
       const L = (g, w) => (logsAll[g.id] || {})[w], noCmt = (e) => e && !(e.comment && e.comment.text), ro = (g) => !!(g.reopen && reopenOf(g, +g.reopen.w));
-      const fw = logView === "read" ? readW : cw, n = gs.length;
-      const show = gs.filter((g) => logFilt === "all" || (logFilt === "missing" ? !L(g, fw) : logFilt === "nocmt" ? (logView === "read" ? noCmt(L(g, fw)) : LOG_WEEKS.some((w) => noCmt(L(g, w)))) : ro(g)));
+      const rd = logView !== "ov", fw = rd ? readW : cw, n = gs.length;
+      const show = gs.filter((g) => logFilt === "all" || (logFilt === "missing" ? !L(g, fw) : logFilt === "nocmt" ? (rd ? noCmt(L(g, fw)) : LOG_WEEKS.some((w) => noCmt(L(g, w)))) : ro(g)));
       const sub = gs.filter((g) => L(g, cw)).length, nf = gs.reduce((a, g) => a + filesOf(L(g, cw)).length, 0), nc = gs.filter((g) => noCmt(L(g, cw))).length;
       const head = `<div class="pj-tiles">${tile(`${sub}<small>/${n}</small>`, `submitted, week ${cw}`, sub < n && nowMs() > weekEnd(cw) - 2 * 86400000 ? "warn" : "")}${tile(nf, `documents, week ${cw}`)}${tile(nc, `not commented, week ${cw}`, nc ? "warn" : "")}${tile(gs.filter(ro).length, "weeks reopened")}</div>
-        <div class="pj-seg" role="group" aria-label="View"><button type="button" data-lv="ov" aria-pressed="${logView === "ov"}">Overview of all weeks</button><button type="button" data-lv="read" aria-pressed="${logView === "read"}">Read one week</button></div>
-        ${logView === "read" ? `<div class="pj-row pj-wsel" role="group" aria-label="Week">${LOG_WEEKS.map((w) => `<button type="button" class="chip-btn" data-rw="${w}" aria-pressed="${readW === w}"${nowMs() < weekStart(w) ? " disabled" : ""}>Week ${w} <small>${gs.filter((g) => L(g, w)).length}/${n}</small></button>`).join("")}</div>` : ""}
-        <div class="pj-row pj-filt">${[["all", "All groups"], ["missing", `Missing week ${fw}`], ["nocmt", "Not commented"], ["reopen", "Reopened"]].map(([k, l]) => `<button type="button" class="chip-btn" data-lfilt="${k}" aria-pressed="${logFilt === k}">${l}</button>`).join("")}</div>`;
+        <div class="pj-seg" role="group" aria-label="View"><button type="button" data-lv="ov" aria-pressed="${logView === "ov"}">Overview of all weeks</button><button type="button" data-lv="one" aria-pressed="${logView === "one"}">One group at a time</button><button type="button" data-lv="read" aria-pressed="${logView === "read"}">All groups, one week</button></div>
+        ${rd ? `<div class="pj-row pj-wsel" role="group" aria-label="Week">${LOG_WEEKS.map((w) => `<button type="button" class="chip-btn" data-rw="${w}" aria-pressed="${readW === w}"${nowMs() < weekStart(w) ? " disabled" : ""}>Week ${w} <small>${gs.filter((g) => L(g, w)).length}/${n}</small></button>`).join("")}</div>` : ""}
+        ${logView === "one" ? "" : `<div class="pj-row pj-filt">${[["all", "All groups"], ["missing", `Missing week ${fw}`], ["nocmt", "Not commented"], ["reopen", "Reopened"]].map(([k, l]) => `<button type="button" class="chip-btn" data-lfilt="${k}" aria-pressed="${logFilt === k}">${l}</button>`).join("")}</div>`}`;
       let body;
       if (!gs.length) body = `<p class="pj-empty">No approved groups yet.</p>`;
       else if (!show.length) body = `<p class="pj-empty">No group matches this filter.</p>`;
-      else if (logView === "read") {
+      else if (rd) {
         const w = readW;
-        body = `<p class="small-note">Week ${w}, ${dayOf(weekStart(w))} to ${dayOf(weekEnd(w))}: every group's summary and documents. Write your comment under each one.</p><div class="pj-rw">${show.map((g) => { const e = L(g, w), st = logState(e, w, g), c = (e && e.comment && e.comment.text) || "";
-          return `<article class="pj-rcard ${st}"><header><span class="pj-gno">${g.no ? esc(gtag(g.no)) : "–"}</span><b>${esc((g.proposal && g.proposal.title) || "")}</b><span class="pj-chip ${st}">${LOGS[st]}</span></header>
-            ${e ? `${logEntry(e, g, w, nameOf, { lec: true, open: true, noComment: true })}<div class="pj-rc"><label class="pj-l" for="pjC-${g.id}">Your comment to ${esc(gtag(g.no || 0))}</label><textarea id="pjC-${g.id}" class="pj-in" rows="2" data-cmt="${g.id}">${esc(c)}</textarea>
-              <div class="pj-row"><button type="button" class="btn small" data-csave="${g.id}">${c ? "Save the change" : "Save the comment"}</button><span class="small-note" data-cmsg="${g.id}" aria-live="polite">${cmtSaved === `${g.id}_${w}` ? "Saved ✓" : ""}</span></div></div>`
-              : `<p class="pj-warn">${nowMs() > weekEnd(w) ? "Missing: nothing was submitted." : "Not submitted yet."}</p>${nowMs() > weekEnd(w) ? `<button type="button" class="btn ghost small" data-lcell="${g.id}|${w}">Reopen this week…</button>` : ""}`}</article>`; }).join("")}</div>`;
+        const card = (g, one) => { const e = L(g, w), st = logState(e, w, g), c = (e && e.comment && e.comment.text) || "", dk = `${g.id}_${w}`, dr = noteDraft[dk], last = one && gs[gs.length - 1] === g;
+          const report = `${e ? `${logEntry(e, g, w, nameOf, { lec: true, open: true, noComment: true })}${one ? prevBox(g, w) : ""}<div class="pj-rc"><label class="pj-l" for="pjC-${g.id}">Your comment to ${esc(gtag(g.no || 0))}</label><textarea id="pjC-${g.id}" class="pj-in" rows="${one ? 6 : 3}" data-cmt="${g.id}">${esc(dr != null ? dr : c)}</textarea>
+              <div class="pj-row"><button type="button" class="btn${one ? "" : " small"}" data-csave="${g.id}">${c ? "Save the change" : "Save the comment"}</button>${one && !last ? `<button type="button" class="btn ghost" data-csave="${g.id}" data-then="1">Save and next group ›</button>` : ""}<span class="small-note" data-cmsg="${g.id}" aria-live="polite">${dr != null ? "Not saved yet" : cmtSaved === dk ? "Saved ✓" : ""}</span></div></div>`
+              : `<p class="pj-warn">${nowMs() > weekEnd(w) ? "Missing: nothing was submitted." : "Not submitted yet."}</p>${one ? prevBox(g, w) : ""}${nowMs() > weekEnd(w) ? `<button type="button" class="btn ghost small" data-lcell="${g.id}|${w}">Reopen this week…</button>` : ""}`}`;
+          const head = `<header><span class="pj-gno">${g.no ? esc(gtag(g.no)) : "–"}</span><${one ? 'h3 tabindex="-1" id="pjOneH"' : "b"}>${esc((g.proposal && g.proposal.title) || "")}</${one ? "h3" : "b"}><span class="pj-chip ${st}">${LOGS[st]}</span></header><p class="pj-ind">${esc(IND[(g.proposal || {}).industry] || "")}</p>${whoChips(g, e)}`;
+          return one ? `<article class="pj-rcard pj-one ${st}">${head}<div class="pj-two">${aboutBox(g, WIDE.matches)}<div class="pj-rep"><h4 class="pj-fh">Week ${w} Report</h4>${report}</div></div></article>`
+            : `<article class="pj-rcard ${st}">${head}${aboutBox(g, false)}${report}</article>`; };
+        if (logView === "one") {
+          if (!gs.some((g) => g.id === oneG)) oneG = (gs.find((g) => noCmt(L(g, w))) || gs.find((g) => L(g, w)) || gs[0]).id;
+          const at = gs.findIndex((g) => g.id === oneG), g = gs[at], nav = (id) => `<nav class="pj-nx" aria-label="Groups${id}"><button type="button" class="btn ghost small" data-one="${at ? gs[at - 1].id : ""}"${at ? "" : " disabled"}>‹ ${at ? esc(gtag(gs[at - 1].no)) : "Previous"}</button><span>Group ${at + 1} of ${n}</span><button type="button" class="btn ghost small" data-one="${at < n - 1 ? gs[at + 1].id : ""}"${at < n - 1 ? "" : " disabled"}>${at < n - 1 ? esc(gtag(gs[at + 1].no)) : "Next"} ›</button></nav>`;
+          const mark = (x) => { const e = L(x, w); return !e ? (nowMs() > weekEnd(w) ? ["miss", "✗", "missing"] : ["none", "·", "not submitted yet"]) : noCmt(e) ? ["todo", "●", "waiting for your comment"] : ["done", "✓", "commented"]; };
+          body = `<div class="pj-strip" role="group" aria-label="Choose a group">${gs.map((x) => { const [k, s, t] = mark(x); return `<button type="button" class="${k}" data-one="${x.id}" aria-pressed="${x.id === oneG}" aria-label="${esc(gtag(x.no || 0))}: ${t}" title="${esc((x.proposal || {}).title || "")}">${esc(gtag(x.no || 0))}<i aria-hidden="true">${s}</i></button>`; }).join("")}</div>
+            <p class="pj-legend"><span><i class="todo">●</i> waiting for your comment</span><span><i class="ok">✓</i> commented</span><span><i>·</i> not submitted yet</span><span><i class="missing">✗</i> missing</span></p>${nav("")}${card(g, true)}${nav(", below the report")}`;
+        } else body = `<p class="small-note">Week ${w}, ${dayOf(weekStart(w))} to ${dayOf(weekEnd(w))}: every group's summary and documents. Write your comment under each one.</p><div class="pj-rw">${show.map((g) => card(g, false)).join("")}</div>`;
       } else {
         body = `<div class="pj-ov" role="table" aria-label="Logbook of every group, weeks ${LOG_WEEKS[0]} to ${LOG_WEEKS[LOG_WEEKS.length - 1]}">
           <div class="pj-ovr pj-ovh" role="row"><span role="columnheader">Group</span>${LOG_WEEKS.map((w) => `<span role="columnheader">W${w}<small>${gs.filter((g) => L(g, w)).length}/${n}</small></span>`).join("")}</div>
@@ -943,16 +952,41 @@ Plan for next week: ${e.next || ""}
           <p class="pj-legend"><span><i class="ok">✓</i> submitted</span><span><i class="missing">✗</i> missing</span><span><i class="open">●</i> this week</span><span><i class="reopen">🔓</i> reopened</span><span><i>·</i> not open yet</span><span>📎 documents · 💬 you commented</span></p>`;
       }
       v.innerHTML = head + body;
+      const step = (gid, d) => { const k = gs.findIndex((g) => g.id === gid) + d; return (gs[k] || {}).id; };
+      const goOne = (id) => { if (!id) return; oneG = id; if (document.activeElement) document.activeElement.blur(); paint(); const h = document.getElementById("pjOneH"); if (h) { h.focus({ preventScroll: true }); const s = h.closest(".pj-one"); window.scrollTo({ top: Math.max(0, scrollY + s.getBoundingClientRect().top - 130), behavior: "instant" }); } };
+      $$("[data-one]", v).forEach((b) => b.addEventListener("click", () => goOne(b.dataset.one)));
+      // a comment being written is kept while you look at other groups or weeks
+      $$("[data-cmt]", v).forEach((t) => t.addEventListener("input", () => { noteDraft[`${t.dataset.cmt}_${readW}`] = t.value; $(`[data-cmsg="${t.dataset.cmt}"]`, v).textContent = "Not saved yet"; }));
       $$("[data-lcell]", v).forEach((b) => b.addEventListener("click", () => { const [gid, w] = b.dataset.lcell.split("|"); logPanel(gid, +w); }));
       $$("[data-lfilt]", v).forEach((b) => b.addEventListener("click", () => { logFilt = b.dataset.lfilt; paint(); }));
       $$("[data-lv]", v).forEach((b) => b.addEventListener("click", () => { logView = b.dataset.lv; paint(); }));
       $$("[data-rw]", v).forEach((b) => b.addEventListener("click", () => { readW = +b.dataset.rw; paint(); }));
       $$("[data-fopen]", v).forEach((b) => b.addEventListener("click", () => openDoc(b.dataset.fopen)));
       $$("[data-csave]", v).forEach((b) => b.addEventListener("click", () => {
-        const gid = b.dataset.csave, text = $(`[data-cmt="${gid}"]`, v).value.trim(), msg = $(`[data-cmsg="${gid}"]`, v);
-        cmtSaved = `${gid}_${readW}`; db.collection("plog").doc(`${gid}_w${readW}`).update({ comment: { text, by: A.state.user.email, at: Date.now() } }).then(() => { const m2 = $(`[data-cmsg="${gid}"]`, v) || msg; m2.textContent = text ? "Saved ✓" : "Comment removed."; }).catch((err) => { msg.textContent = `Not saved (${err.code || err})`; });
+        const gid = b.dataset.csave, w = readW, then = b.dataset.then, box = $(`[data-cmt="${gid}"]`, v), text = box.value.trim(), msg = $(`[data-cmsg="${gid}"]`, v);
+        if (then && !text) { goOne(step(gid, 1)); return; }
+        const kept = box.value;
+        msg.textContent = "Saving…"; cmtSaved = `${gid}_${w}`;
+        db.collection("plog").doc(`${gid}_w${w}`).update({ comment: { text, by: A.state.user.email, at: Date.now() } }).then(() => {
+          if (noteDraft[`${gid}_${w}`] === kept) delete noteDraft[`${gid}_${w}`];
+          const m2 = $(`[data-cmsg="${gid}"]`, v) || msg; m2.textContent = text ? "Saved ✓" : "Comment removed.";
+          if (then && logView === "one" && oneG === gid && readW === w) goOne(step(gid, 1));
+        }).catch((err) => { const m2 = $(`[data-cmsg="${gid}"]`, v) || msg; m2.textContent = `Not saved (${err.code || err})`; });
       }));
     }
+    const WIDE = window.matchMedia("(min-width: 900px)");
+    const whoChips = (g, e) => `<ul class="pj-who" aria-label="Group members">${g.memberM.map((m) => `<li${e && String(e.by) === String(m) ? ' class="by"' : ""}>${esc(nameOf(m))}${secOf(m) ? ` <small>${esc(secOf(m))}</small>` : ""}${e && String(e.by) === String(m) ? " <small>✍ submitted</small>" : ""}</li>`).join("")}</ul>`;
+    const aboutBox = (g, open) => { const p = g.proposal || {}, li = (a, f) => (a || []).map(f).join(""), nt = g.review && g.review.note;
+      return `<details class="pj-ab"${open ? " open" : ""}><summary>About This Project</summary><div class="pj-abin">
+        ${nt ? `<section class="pj-abn"><h4>Your Approval Note</h4><p>${esc(nt).replace(/ (?=\(\d\) )/g, "<br>").replace(/ (?=Safety: )/, "<br>")}</p></section>` : ""}
+        <section><h4>Three Conditions</h4><ol>${li(p.conds, (c) => `<li><b>${esc(c.name)}</b><br>${esc(c.resp)}</li>`)}</ol></section>
+        <section><h4>Sensors</h4><ul>${li(p.sensors, (s) => `<li>${esc(s.name)}${s.cal ? ' <span class="pj-star">★ calibrated</span>' : ""}</li>`)}</ul><p class="small-note">Checked against: ${esc(p.calRef || "–")}</p></section>
+        <section><h4>Outputs and Platform</h4><p>${(p.outs || []).map(esc).join(" · ") || "–"}<br>${esc((p.platform === "Other" ? p.platformOther : p.platform) || "–")}</p></section>
+        <section><h4>Who Does What</h4><ul>${g.memberM.map((m) => `<li><b>${esc(nameOf(m))}</b><br>${esc((p.parts || {})[m] || "–")}</li>`).join("")}</ul></section>
+        <section><h4>Synopsis</h4><p>${esc(p.synopsis || "–")}</p></section></div></details>`; };
+    // last week's report and comment, to see whether the group followed it
+    const prevBox = (g, w) => { const pe = (logsAll[g.id] || {})[w - 1]; if (w <= LOG_WEEKS[0]) return ""; const c = pe && pe.comment && pe.comment.text;
+      return `<details class="pj-prev"${c ? " open" : ""}><summary>Last Week (Week ${w - 1})</summary>${pe ? `${c ? `<p><strong>Your comment:</strong> ${esc(c)}</p>` : `<p class="small-note">You did not comment.</p>`}<details class="pj-prevr"><summary>Read their week ${w - 1} report</summary><div class="pj-sum">${esc(pe.sum != null ? pe.sum : pe.done || "")}</div></details>` : `<p class="small-note">Nothing was submitted.</p>`}</details>`; };
     const openDoc = (id) => { const win = window.open("", "_blank"); if (win) { win.document.title = "Opening…"; win.document.body.textContent = "Opening the document…"; openUpload(id, win); } };
     const pairLi = (p) => { const ai = ((p.a.ai || {})[p.b.id]) || ((p.b.ai || {})[p.a.id]);
       return `<li class="pj-pair"><span class="pj-lv ${level(p.v)}">${LEVEL[level(p.v)]} · ${Math.round(p.v * 100)}%</span>
@@ -1153,7 +1187,7 @@ Plan for next week: ${e.next || ""}
       if (!g) return;
       openId = null;
       const ro = reopenOf(g, w), past = nowMs() > weekEnd(w), dflt = new Date(Math.max(nowMs(), Date.now()) + 3 * 86400000 + 8 * 3600000).toISOString().slice(0, 10);
-      const r = panel(`<h2 class="h3">${esc(gname(g))}: Week ${w} <small class="pj-wd">${dayOf(weekStart(w))} to ${dayOf(weekEnd(w))}</small></h2><p class="small-note">${esc((g.proposal && g.proposal.title) || "")}</p>
+      const r = panel(`<h2 class="h3">${esc(gname(g))}: Week ${w} <small class="pj-wd">${dayOf(weekStart(w))} to ${dayOf(weekEnd(w))}</small></h2><p class="pj-pt"><strong>${esc((g.proposal && g.proposal.title) || "")}</strong></p>${whoChips(g, e)}${aboutBox(g, false)}
         ${e ? `${logEntry(e, g, w, nameOf, { lec: true, open: true })}<label class="pj-l" for="pjLc">Your comment to the group</label><textarea id="pjLc" class="pj-in" rows="3">${esc((e.comment && e.comment.text) || "")}</textarea>
           <div class="pj-row"><button type="button" class="btn" data-lsave>Save the comment</button><span class="small-note" id="pjLcMsg" aria-live="polite"></span></div>` : `<p class="pj-warn">Nothing submitted for this week${past ? ": it is missing." : " yet."}</p>`}
         ${past ? `<div class="pj-card pj-reo"><h3 class="h3">Reopen This Week for ${esc(gname(g))}</h3>
@@ -1220,7 +1254,7 @@ Plan for next week: ${e.next || ""}
       const sub = ap.filter((g) => (logsAll[g.id] || {})[cw]).length, nc = ap.filter((g) => { const e = (logsAll[g.id] || {})[cw]; return e && !(e.comment && e.comment.text); }).length, rv = gs.filter((g) => g.status === "submitted").length, free = Math.max(0, N() - Object.keys(claims).length);
       bar(`<span class="pj-bk">Class at a glance</span><span><b>${gs.length}</b> groups</span>${rv ? `<a href="#group" data-bgo="groups" class="warn"><b>${rv}</b> to review ›</a>` : ""}${free && N() ? `<a href="#group" data-bgo="nogroup"><b>${free}</b> not in a group ›</a>` : ""}${inW ? `<a href="#progress" data-bgo="log"><b>${sub}/${ap.length}</b> logbooks, week ${cw} ›</a>${nc ? `<a href="#progress" data-bgo="log" class="warn"><b>${nc}</b> to comment on ›</a>` : ""}` : ""}${meta.peer ? `<a href="#progress" data-bgo="peer">Peer evaluation open ›</a>` : ""}`);
     }
-    document.getElementById("pjBar").addEventListener("click", (e) => { const a = e.target.closest("[data-bgo]"); if (!a || !isLec) return; closeRev(); tab = a.dataset.bgo; if (tab === "log") { logView = "read"; readW = Math.min(Math.max(curWeek(), LOG_WEEKS[0]), LOG_WEEKS[LOG_WEEKS.length - 1]); logFilt = a.classList.contains("warn") ? "nocmt" : "all"; } });
+    document.getElementById("pjBar").addEventListener("click", (e) => { const a = e.target.closest("[data-bgo]"); if (!a || !isLec) return; closeRev(); tab = a.dataset.bgo; if (tab === "log") { logView = "one"; oneG = ""; readW = Math.min(Math.max(curWeek(), LOG_WEEKS[0]), LOG_WEEKS[LOG_WEEKS.length - 1]); logFilt = a.classList.contains("warn") ? "nocmt" : "all"; } });
     if (ms(meta.logDay0) !== DAY0) db.collection("meta").doc("project").set({ logDay0: firebase.firestore.Timestamp.fromDate(new Date(DAY0)) }, { merge: true }).then(() => { meta.logDay0 = DAY0; }).catch(() => {});
     place();
   }
