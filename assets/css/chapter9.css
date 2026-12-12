@@ -1,0 +1,60 @@
+/* NMK42003 Chapter 9: smart sensors. Loaded after chapter8.css, which holds the shared c8-* scene styles. */
+.scene.c8 .slot { fill: var(--teal-soft); stroke: var(--teal); stroke-width: 1.4; }
+.scene.c8 .belt { fill: #59656f; }
+.scene.c8 .obj { fill: #c08a4a; stroke: #7a5425; stroke-width: 1.6; }
+.scene.c8 .led9 { fill: var(--grid); stroke: var(--ink-3); stroke-width: 1.6; }
+.scene.c8 .led9.on { fill: #ffb21f; stroke: #a86e00; filter: drop-shadow(0 0 8px #ffb21f); }
+.scene.c8 .ledt { fill: #e2574c; stroke: var(--ink); stroke-width: 1.6; }
+.scene.c8 .c9-hit { fill: var(--teal); opacity: .75; }
+.scene.c8 .c9-miss { fill: none; stroke: var(--danger); stroke-width: 2; }
+.c8-ctl .wf[hidden] { display: none; }
+
+/* the GPS sentence */
+.c9-nmea { background: #0f1b24; color: #8fa5b3; border: 1px solid #22323f; border-radius: var(--r-md); padding: 12px; font: 600 1rem/2.3 ui-monospace, Consolas, monospace; margin: 8px 0; overflow-wrap: anywhere; }
+.c9-nmea b { font-weight: 400; color: #5f7482; }
+.c9-nmea button { font: inherit; line-height: 1.5; color: #8fe3c4; background: #1b2c38; border: 1px solid #33485a; border-radius: 5px; padding: 2px 7px; cursor: pointer; min-height: 32px; }
+.c9-nmea button:hover { background: #26394a; }
+.c9-nmea button[aria-pressed="true"] { background: #e8b04b; border-color: #e8b04b; color: #1b1300; }
+
+/* the two temperature bytes, the 16 light bits */
+.c9-bytes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 8px 0; max-width: 780px; }
+.c9-byte { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); padding: 10px 12px; }
+.c9-byte h4 { margin: 0 0 8px; font: 600 .95rem var(--sans); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+.c9-byte h4 span { color: var(--teal); font-family: ui-monospace, Consolas, monospace; }
+.c9-byte > div { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.c9-byte i, .c9-frame i { font: 700 1rem/34px ui-monospace, Consolas, monospace; text-align: center; border: 1px solid var(--rule); border-radius: 4px; color: var(--ink-3); background: var(--grid); }
+.c9-byte i.on { background: var(--teal-soft); border-color: var(--teal); color: var(--ink); }
+.c9-byte i.sg { border: 2px solid var(--amber); line-height: 32px; }
+.c9-byte i.un { opacity: .45; }
+@media (max-width: 560px) { .c9-bytes { grid-template-columns: minmax(0, 1fr); } }
+.c9-frame { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; max-width: 720px; margin: 8px 0; }
+.c9-frame i.da { background: var(--teal-soft); border-color: var(--teal); color: var(--ink); }
+.c9-frame span { text-align: center; font-size: .85rem; color: var(--ink-3); border-top: 2px solid var(--rule); padding-top: 3px; margin-top: 3px; }
+.c9-frame .g1 { grid-column: 1 / 4; } .c9-frame .g2 { grid-column: 4 / 12; color: var(--teal); font-weight: 600; border-color: var(--teal); } .c9-frame .g3 { grid-column: 12 / 17; }
+@media (max-width: 480px) { .c9-frame i { font-size: .85rem; line-height: 28px; } .c9-frame { gap: 2px; } }
+
+/* a browser window */
+.c9-web { border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+.c9-web .bar9 { background: var(--grid); color: var(--ink-2); font: 600 .85rem ui-monospace, Consolas, monospace; padding: 8px 12px; }
+.c9-web .pg { font: 400 1.5rem "Times New Roman", serif; color: var(--ink); padding: 22px 14px; min-height: 92px; }
+.c9-web p { margin: 0; padding: 8px 12px; font-size: .88rem; color: var(--ink-2); border-top: 1px solid var(--grid); }
+
+/* where data lives */
+.c9-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0; }
+@media (max-width: 700px) { .c9-st { grid-template-columns: minmax(0, 1fr); } }
+.c9-sc { background: var(--surface); border: 1px solid var(--rule); border-top: 4px solid var(--amber); border-radius: var(--r-md); padding: 12px 14px; }
+.c9-sc.s { border-top-color: var(--teal); } .c9-sc.c { border-top-color: #2f6fb7; }
+.c9-sc h4 { margin: 0; font: 600 1.05rem var(--serif); }
+.c9-sc p { margin: 2px 0 10px; font-size: .88rem; color: var(--ink-3); }
+.c9-sc > div { display: flex; flex-wrap: wrap; gap: 4px; min-height: 66px; align-content: flex-start; }
+.c9-sc i { font: 600 .88rem/28px ui-monospace, Consolas, monospace; min-width: 30px; height: 30px; text-align: center; background: var(--teal-soft); border: 1px solid var(--teal); border-radius: 4px; color: var(--ink); font-style: normal; }
+.c9-sc em { color: var(--ink-3); font-size: .92rem; }
+.c8-btns .c8-tog { margin-left: auto; }
+@media (max-width: 640px) { .c8-btns .c8-tog { margin-left: 0; } }
+.c9-check { padding-left: 1.4em; color: var(--ink-2); max-width: var(--measure); }
+.c9-check li { margin: 7px 0; }
+.c9-fig { max-width: 480px; }
+#led .formula, #size .formula, #rpm .formula { display: block; width: fit-content; }
+#build .scr.all { display: grid; gap: 12px; }
+#build .scr.all .c8-phone ul { min-height: 96px; }
+#build .scr.all .pg { min-height: 0; padding: 12px 14px; }

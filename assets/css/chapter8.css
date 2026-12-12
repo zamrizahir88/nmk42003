@@ -1,0 +1,149 @@
+/* NMK42003 Chapter 8: data transmission scenes. Builds on style.css and lab.css (shared scene, graph and player styles). */
+
+.scene.c8 { max-width: 860px; margin: 0 auto; }
+.scene.c8.tall { max-width: 400px; }
+.scene.c8 .box { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1.6; }
+.scene.c8 .box.on { fill: var(--teal-soft); stroke: var(--teal); stroke-width: 2.2; }
+.scene.c8 .box.bad { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 2.2; }
+.scene.c8 .box.off { opacity: .45; }
+.scene.c8 .esp { fill: #1f3b57; stroke: #1f3b57; }
+.scene.c8 .espt { fill: #fff; font-weight: 600; font-size: 14px; }
+.scene.c8 .esps { fill: #cfe0ee; font-size: 12px; }
+.scene.c8 .ln { fill: none; stroke: var(--ink-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.scene.c8 .ln.a { stroke: var(--teal); }
+.scene.c8 .ln.b { stroke: var(--amber); }
+.scene.c8 .ln.c { stroke: #2f6fb7; }
+.scene.c8 .ln.d { stroke: #7a2e8e; }
+.scene.c8 .ln.gnd { stroke: var(--ink-2); }
+.scene.c8 .ln.dash { stroke-dasharray: 5 5; }
+.scene.c8 .ln.dim { opacity: .3; }
+[data-theme="dark"] .scene.c8 .ln.c { stroke: #6aa5e8; }
+[data-theme="dark"] .scene.c8 .ln.d { stroke: #c27ad6; }
+.scene.c8 .ta { fill: var(--teal); font-weight: 600; }
+.scene.c8 .tb { fill: var(--amber); font-weight: 600; }
+.scene.c8 .tc { fill: #2f6fb7; font-weight: 600; }
+.scene.c8 .td { fill: #7a2e8e; font-weight: 600; }
+[data-theme="dark"] .scene.c8 .tc { fill: #6aa5e8; }
+[data-theme="dark"] .scene.c8 .td { fill: #c27ad6; }
+.scene.c8 .bad-t { fill: var(--danger); font-weight: 700; }
+.scene.c8 .cut { stroke: var(--danger); stroke-width: 3; stroke-linecap: round; }
+.scene.c8 .mv { fill: var(--amber); stroke: var(--surface); stroke-width: 1.5; }
+.scene.c8 .mvt { fill: #1b1300; font: 700 11px ui-monospace, Consolas, monospace; }
+.scene.c8 .num { fill: var(--ink); font: 700 20px var(--sans); }
+.scene.c8 .num.bad { fill: var(--danger); }
+.scene.c8 .mono { font: 600 13px ui-monospace, Consolas, monospace; fill: var(--ink); }
+.scene.c8 .cellb { fill: var(--grid); stroke: var(--ink-3); }
+.scene.c8 .cellb.on { fill: var(--teal-soft); stroke: var(--teal); }
+.scene.c8 .cellb.st { fill: var(--amber-soft); stroke: var(--amber); }
+.scene.c8 .samp { stroke: var(--amber); stroke-width: 1.6; stroke-dasharray: 3 3; }
+.scene.c8 .samp.no { stroke: var(--danger); }
+.scene.c8 .sd { fill: var(--amber); }
+.scene.c8 .sd.no { fill: var(--danger); }
+.scene.c8 .wave { fill: none; stroke: var(--teal); stroke-width: 2.4; stroke-linejoin: round; }
+.scene.c8 .wave.clk { stroke: #2f6fb7; }
+[data-theme="dark"] .scene.c8 .wave.clk { stroke: #6aa5e8; }
+.scene.c8 .arc { fill: none; stroke: var(--teal); stroke-width: 2.4; stroke-linecap: round; }
+.scene.c8 .arc.off { stroke: var(--ink-3); opacity: .35; }
+.scene.c8 .c8-b { fill: var(--teal); }
+.scene.c8 .c8-b.u { fill: #2f6fb7; }
+.scene.c8 .c8-b.s { fill: #7a2e8e; }
+.plot .c8-raw { fill: none; stroke: var(--ink-3); stroke-width: 1.5; opacity: .6; }
+.plot .c8-rx { fill: none; stroke: var(--teal); stroke-width: 2.2; stroke-linejoin: round; }
+.plot .c8-th { stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.plot .c8-bit { font: 700 13px ui-monospace, Consolas, monospace; fill: var(--teal); }
+.plot .c8-bit.no { fill: var(--danger); }
+.plot .c8-true { fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.plot .c8-off { fill: var(--amber); opacity: .13; }
+.plot .c8-cl { fill: var(--teal); }
+.plot .c8-bf { fill: none; stroke: var(--amber); stroke-width: 2; }
+.plot .c8-now { stroke: var(--ink-3); stroke-width: 1; }
+
+/* switches above a drawing */
+.c8-ctl { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end; margin: 4px 0 8px; }
+.c8-ctl .grp { display: grid; gap: 4px; }
+.c8-ctl .grp > span { font-size: .85rem; font-weight: 600; color: var(--ink-2); }
+.c8-ctl .chips-row { margin: 0; }
+.c8-ctl .check { margin: 0; min-height: 38px; }
+.c8-tog { font: inherit; font-size: .92rem; font-weight: 600; min-height: 42px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.c8-tog i { width: 12px; height: 12px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.c8-tog[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-soft); color: var(--ink); }
+.c8-tog[aria-pressed="true"] i { background: var(--teal); }
+.c8-tog.wide { justify-content: center; }
+.c8-verdict { border-left: 3px solid var(--teal); background: var(--teal-soft); padding: 10px 14px; border-radius: 0 var(--r-sm) var(--r-sm) 0; color: var(--ink-2); margin: 10px 0; }
+.c8-verdict.bad { border-left-color: var(--amber); background: var(--amber-soft); }
+.c8-verdict strong { color: var(--ink); }
+
+/* the Serial Monitor */
+.c8-mon { background: #0f1b24; color: #d7e3ea; border-radius: var(--r-md); border: 1px solid #22323f; overflow: hidden; margin: 10px 0; }
+.c8-mon-h { display: flex; justify-content: space-between; gap: 10px; padding: 6px 12px; font-size: .82rem; border-bottom: 1px solid #22323f; color: #a9bcc8; }
+.c8-mon pre { margin: 0; padding: 10px 12px; min-height: 7.4em; font: 600 .92rem/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: #8fe3c4; }
+.c8-mon pre.bad { color: #f0b89a; }
+.c8-mon pre .dim { color: #7f93a0; font-weight: 400; }
+.c8-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.c8-two.wide-l { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 760px) { .c8-two, .c8-two.wide-l { grid-template-columns: minmax(0, 1fr); } }
+.c8-two > * { min-width: 0; }
+
+/* readouts */
+.c8-ro { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; margin: 10px 0; }
+.c8-ro > div { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 8px 12px; }
+.c8-ro span { display: block; font-size: .82rem; color: var(--ink-3); }
+.c8-ro b { overflow-wrap: anywhere; font-size: 1.15rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.c8-ro .alarm { background: var(--amber-soft); border-color: var(--amber); }
+.c8-ro .alarm b { color: var(--amber); }
+.c8-ro .stale b { color: var(--danger); }
+
+/* phone */
+.c8-phone { width: 230px; max-width: 100%; margin: 0 auto; border: 8px solid #222b33; border-radius: 26px; background: var(--surface); overflow: hidden; }
+.c8-phone h4 { margin: 0; padding: 9px 12px; font: 600 .9rem var(--sans); background: #1f3b57; color: #fff; }
+.c8-phone p { margin: 0; padding: 7px 12px; font-size: .82rem; color: var(--ink-3); border-bottom: 1px solid var(--grid); }
+.c8-phone ul { list-style: none; margin: 0; padding: 8px 12px 14px; min-height: 154px; font: 600 .92rem/1.6 ui-monospace, Consolas, monospace; color: var(--ink); }
+.c8-phone li:first-child { color: var(--teal); font-size: 1.1rem; }
+.c8-phone li:not(:first-child) { opacity: .7; }
+
+/* the buffer */
+.c8-buf { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; margin: 6px 0 2px; }
+.c8-buf i { font: 600 .78rem/28px ui-monospace, Consolas, monospace; text-align: center; height: 30px; border: 1px dashed var(--rule); border-radius: 4px; color: var(--ink-3); font-style: normal; }
+.c8-buf i.full { border: 1px solid var(--amber); background: var(--amber-soft); color: var(--ink); }
+.c8-buf-h { font-size: .88rem; font-weight: 600; color: var(--ink-2); margin: 10px 0 0; }
+.c8-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.c8-btns .btn { min-height: 42px; }
+.c8-btns .btn.cutb { background: var(--amber); border-color: var(--amber); color: var(--surface); }
+[data-theme="dark"] .c8-btns .btn.cutb { color: #1b1300; }
+
+/* tables that must fit a phone without sideways scrolling */
+.c8-tbl { width: 100%; border-collapse: collapse; font-size: .95rem; margin: 12px 0; }
+.c8-tbl th, .c8-tbl td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--grid); color: var(--ink-2); }
+.c8-tbl thead th { color: var(--ink-3); font-weight: 500; font-size: .88rem; border-bottom-color: var(--rule); }
+.c8-tbl tbody th { color: var(--ink); font-weight: 600; }
+@media (max-width: 640px) {
+  .c8-tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .c8-tbl, .c8-tbl tbody, .c8-tbl tr, .c8-tbl th, .c8-tbl td { display: block; }
+  .c8-tbl tr { border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface); margin-bottom: 10px; padding: 4px 0 8px; }
+  .c8-tbl th, .c8-tbl td { border: 0; padding: 5px 14px; }
+  .c8-tbl td::before { content: attr(data-l) ": "; font-weight: 600; color: var(--ink-3); }
+}
+.ex .scene.exfig.c8 { max-width: 560px; margin: 0; }
+.ex-fig .c8-mon { max-width: 420px; }
+.ex-fig .c8-mon pre { min-height: 0; }
+@media (max-width: 480px) { .c8-ro b { font-size: 1.02rem; } }
+/* the river chart */
+.c8-leg { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0; margin: 6px 0 10px; font-size: .88rem; color: var(--ink-2); }
+.c8-leg li { display: flex; align-items: center; gap: 7px; }
+.c8-leg i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.c8-leg .l-real { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed var(--ink-3); }
+.c8-leg .l-cloud { background: var(--teal); }
+.c8-leg .l-buf { border: 2px solid var(--amber); }
+.c8-leg .l-off { border-radius: 2px; background: color-mix(in srgb, var(--amber) 25%, transparent); }
+#nofail .pv-graph .plot { max-width: 900px; }
+/* exercise figures stay readable on a phone */
+@media (max-width: 640px) {
+  .scene.c8.exfig text { font-size: 17.5px; }
+  .scene.c8.exfig .tt, .scene.c8.exfig .espt { font-size: 18px; }
+  .scene.c8.exfig .small, .scene.c8.exfig .esps { font-size: 17.5px; }
+  .scene.c8.exfig .mono { font-size: 18px; }
+  #bt .scene .small, #bt .scene .esps { font-size: 14px; }
+}
+.extra .plot { overflow: visible; }
+/* a formula sits on its own line, under the one before it */
+#bufsize .explain .formula { display: block; width: fit-content; margin: 0 0 10px; }

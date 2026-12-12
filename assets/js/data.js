@@ -118,7 +118,11 @@ const COURSE = {
     { no: 6, title: "Data Conversion and Acquisition", weeks: "Week 7", status: "interactive", page: "chapter-6.html", co: "CO1", exercises: { count: 12, prefix: "c6-" },
       summary: "Digital codes, binary-weighted and R-2R DACs, counter and successive-approximation ADCs, ADC resolution and output code, and the ESP32's own DAC and ADC." },
     { no: 7, title: "Transducer Calibration", weeks: "Week 7", status: "interactive", page: "chapter-7.html", co: "CO1", exercises: { count: 6, prefix: "c7-" },
-      summary: "What calibration is and why, the five calibration steps, a virtual lab to calibrate a potentiometer angle sensor and a capacitive water-level sensor with the ESP32, the three kinds of calibration line, and worked calibrations of nine common project sensors (LM35, ACS712, HC-SR04, LDR, gas, pH and more)." }
+      summary: "What calibration is and why, the five calibration steps, a virtual lab to calibrate a potentiometer angle sensor and a capacitive water-level sensor with the ESP32, the three kinds of calibration line, and worked calibrations of nine common project sensors (LM35, ACS712, HC-SR04, LDR, gas, pH and more)." },
+    { no: 8, title: "Data Transmission Techniques", weeks: "Week 10", status: "interactive", page: "chapter-8.html", co: "CO2", exercises: { count: 9, prefix: "c8-" },
+      summary: "How a reading travels from a sensor to a phone or the cloud: analog voltage and the 4–20 mA loop, serial and parallel links, UART, I²C and SPI, Bluetooth and WiFi with the ESP32, and how to keep measuring when WiFi fails." },
+    { no: 9, title: "Smart/Embedded Sensors", weeks: "Week 10", status: "interactive", page: "chapter-9.html", co: "CO2", exercises: { count: 9, prefix: "c9-" },
+      summary: "What makes a sensor smart, the five sensor interfaces (analog, digital, UART, I²C, SPI) with a real sensor for each, the ESP32's input modes, an object indicator built in three steps (LED, phone, webpage), and where to store data." }
   ],
 
   /* ---------------- Labs (TLP v1.2, section B4) ---------------- */

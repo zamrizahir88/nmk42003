@@ -606,7 +606,7 @@
 
   // Copyable code block with light syntax colouring (Arduino C++).
   function codeBlock(src, title = "Arduino sketch") {
-    const KW = /\b(void|if|else|for|while|do|return|const|static|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP)\b/;
+    const KW = /\b(void|if|else|for|while|do|return|const|static|true|false|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|INPUT_PULLDOWN)\b/;
     const TY = /\b(int|long|float|double|char|bool|byte|String|uint8_t|uint16_t|uint32_t|WebServer|WiFiClient)\b/;
     const html = esc(src).replace(/&#39;/g, "'").split("\n").map((line) => {
       const ci = line.indexOf("//");
