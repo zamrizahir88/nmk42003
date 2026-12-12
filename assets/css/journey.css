@@ -349,3 +349,30 @@ button.c-me, button.c-coin, button.c-bat { color: inherit; text-align: left; }
 @media (max-height: 420px) and (orientation: landscape) { .btns.fsl { display: grid; grid-template-columns: 1fr 1fr; } .btns.fsl .big { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .nofs .c-bat b { display: none; } }
 @media (max-height: 315px) and (orientation: landscape) { .c-go .c-news { display: none; } }
+
+/* ---------- the question stands out, right under the situation (13 Dec 2026) ----------
+   the situation takes only the height it needs, then the question in gold, then the answer; spare space goes to the bottom */
+.f-wrap, .f-wrap .f-q { flex: 0 1 auto; }
+.f-sit { color: #d5e0f6; }
+.f-sit::before, .f-ask::before { display: block; font: 800 .74rem/1.3 var(--f1); letter-spacing: .07em; }
+.f-sit::before { content: "The situation"; color: var(--cy); margin-bottom: 3px; }
+.f-ask { margin: 10px 0; padding: 9px 14px 11px; border: 2px solid var(--gd); border-radius: 14px; background: rgba(255, 216, 77, .13); font-size: clamp(17px, 2.8vh, 25px); }
+.f-ask::before { content: "Question"; color: var(--gd); margin-bottom: 2px; }
+.f-hint { margin-top: 8px; }
+/* computers and tablets: larger words and buttons */
+@media (min-height: 640px) and (min-width: 700px) {
+  .fight { padding-top: calc(14px + var(--st)); padding-left: 20px; padding-right: calc(20px + var(--sr)); } .f-top { margin-bottom: 12px; } .f-top b { font-size: 1.15rem; } .f-top span { font-size: 1rem; }
+  .f-q { font-size: clamp(18px, 2.4vh, 24px); } .f-data { gap: 7px 9px; } .f-data span { padding: 4px 12px; } .f-fig { width: min(380px, 100%); }
+  .f-sit::before, .f-ask::before { font-size: .84rem; margin-bottom: 5px; } .f-ask { margin: 16px 0 14px; padding: 13px 18px 15px; } .f-hint { padding: 10px 14px; font-size: 1.05rem; }
+  .f-ch { gap: 12px; } .f-ch button { min-height: 66px; padding: 11px 16px; font-size: clamp(1.05rem, 2.2vh, 1.28rem); } .f-box, .f-go { height: 56px; } .f-box { font-size: 1.6rem; } .f-go { font-size: 1.2rem; padding: 0 28px; } .pad { gap: 8px; margin-top: 10px; } .pad button { min-height: 56px; font-size: 1.35rem; }
+}
+/* phones: the same box, tighter */
+@media (max-width: 480px) and (orientation: portrait) { .f-sit::before { display: none; } .f-ask { margin: 4px 0 5px; padding: 3px 10px 4px; border-width: 1px 1px 1px 5px; border-radius: 10px; font-size: 16.5px; line-height: 1.24; } .f-ask::before { display: inline; margin-right: 8px; font-size: .66rem; } .f-hint { margin: 3px 0; padding: 4px 9px 5px; } .f-hint p { margin-top: 2px; line-height: 1.26; } .f-ht button { min-height: 28px; } .f-data { margin-bottom: 4px; gap: 4px 6px; } .f-data span { padding: 1px 8px; } .fight.hinted .f-top { margin-bottom: 2px; } }
+@media (max-height: 420px) and (orientation: landscape) { .f-sit::before { display: none; } .f-ask { margin: 4px 0; padding: 3px 10px; border-width: 1px 1px 1px 5px; border-radius: 10px; font-size: 1rem; } .f-ask::before { display: inline; margin-right: 8px; font-size: .66rem; } }
+.fight.fit2:not(.read) .f-ask { padding: 2px 9px; } .fight.fit3:not(.read) .f-ask::before { display: none; } .fight.fit3:not(.read) .f-ask { padding: 1px 8px; margin: 2px 0; line-height: 1.16; } @media (max-height: 420px) and (orientation: landscape) { .fight.fit2:not(.read) .f-ask::before { display: none; } .fight.fit3:not(.read) { padding-top: 4px; padding-bottom: 4px; } .fight.fit3.ch:not(.read) .f-ch { gap: 4px; } .fight.fit3.ch:not(.read) .f-ch button { min-height: 34px; padding: 2px 7px; font-size: .84rem; line-height: 1.12; } }
+.fight.read .f-ask { margin-bottom: 2px; }
+@media (prefers-reduced-motion: no-preference) { .s-fight .f-ask { animation: askIn .7s ease-out; } @keyframes askIn { 0% { box-shadow: 0 0 0 0 rgba(255, 216, 77, .8); } 100% { box-shadow: 0 0 0 14px rgba(255, 216, 77, 0); } } }
+@media (max-height: 335px) and (orientation: landscape) { .f-ask { margin: 2px 0; padding: 2px 9px; line-height: 1.18; max-height: 52%; } }
+/* computers and tablets: the number tags run across, then the story with its circuit beside it, so the circuit stays in view */
+@media (min-height: 560px) and (min-width: 700px) { .f-sit:has(.f-fig) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 36%); column-gap: 14px; align-content: start; } .f-sit:has(.f-fig)::before { grid-column: 1 / -1; grid-row: 1; } .f-sit:has(.f-fig) > .f-data { grid-column: 1 / -1; grid-row: 2; } .f-sit:has(.f-fig) > p { grid-column: 1; grid-row: 3; margin: 0; } .f-sit:has(.f-fig) > p + .f-data { grid-row: 4; margin-top: 8px; } .f-sit:has(.f-fig) > .f-fig { grid-column: 2; grid-row: 3; width: 100%; margin: 0; align-self: center; } .f-sit:has(.f-fig) { font-size: clamp(16px, 2.2vh, 20px); } .f-sit:has(.f-fig) .f-data span { padding: 2px 10px; } }
+@media (min-height: 640px) and (min-width: 700px) and (orientation: portrait) { .f-q { font-size: 20px; } .f-sit:has(.f-fig) { font-size: 18px; } .f-sit:has(.f-fig) > .f-data { margin-bottom: 4px; } .f-ch { grid-template-columns: 1fr 1fr; } .f-top { margin-bottom: 6px; } .f-box, .f-go { height: 50px; } .pad { gap: 6px; margin-top: 8px; } .pad button { min-height: 44px; } .f-ask { font-size: 21px; margin: 10px 0; padding: 8px 16px 10px; } }
