@@ -13,9 +13,9 @@
     { t: "Embedded Controller", boss: "Protocol Hydra", c: ["#1f7a78", "#12504f", "#38e1c9"] },
     { t: "Transducers, Sensors and Actuators", boss: "Flux Warden", c: ["#a5673a", "#744321", "#ffc46b"] },
     { t: "Transduction Techniques", boss: "Wheatstone Warlord", c: ["#8d3f4d", "#5f2533", "#ff8f7a"] },
-    { t: "Signal Conditioning", c: ["#3d5aa8", "#263a78", "#8fb8ff"] },
-    { t: "Data Conversion and Acquisition", c: ["#4b7f9c", "#2c566f", "#c9f1ff"] },
-    { t: "Transducer Calibration", c: ["#7a4f9e", "#4d2d6d", "#ff9df0"] }
+    { t: "Signal Conditioning", boss: "Op-Amp Overlord", c: ["#3d5aa8", "#263a78", "#8fb8ff"] },
+    { t: "Data Conversion and Acquisition", boss: "Codex Colossus", c: ["#4b7f9c", "#2c566f", "#c9f1ff"] },
+    { t: "Transducer Calibration", boss: "Grand Uncalibrator", c: ["#7a4f9e", "#4d2d6d", "#ff9df0"] }
   ];
   CH.forEach((c, i) => { if (g.STAS[i]) c.st = g.STAS[i].map((x) => [x.place, x.key, x.theme, x.wk]); });
   const bossOf = (ch) => (CH[ch - 1] && CH[ch - 1].boss) || "the boss";

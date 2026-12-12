@@ -801,7 +801,7 @@
           : `<form class="ms-row" id="msF" novalidate><input type="text" id="msA" inputmode="decimal" autocomplete="off" aria-label="${q}" placeholder="Your answer"><span>${esc(u)}</span><button class="btn">Attack</button></form>`}
         <p class="ms-msg ${cls}" id="msMsg" aria-live="polite">${msg}</p>
         ${s.hints.slice(0, Math.min(tries, 2)).map((h, k) => `<div class="ms-hint"><strong>Volt's hint ${k + 1}:</strong> ${hintOf(s, k)}</div>`).join("")}
-        <p class="small-note">${s.choice ? "Choose one." : `Give ${s.dp} decimal place${s.dp === 1 ? "" : "s"}.`} Right: +10 coins first try, +6 after one hint, +3 after that. Wrong: blocked, −1 heart and −2 coins.</p>`;
+        <p class="small-note">${s.choice ? "Choose one." : (s.dp ? `Give ${s.dp} decimal place${s.dp === 1 ? "" : "s"}.` : "Give a whole number.")} Right: +10 coins first try, +6 after one hint, +3 after that. Wrong: blocked, −1 heart and −2 coins.</p>`;
       if (s.choice) $$("[data-c]", panel).forEach((b) => b.addEventListener("click", () => answer(+b.dataset.c === s.correct, b.textContent)));
       else {
         const a = $("#msA"); if (!intro.classList.contains("on") && autoFocus()) a.focus({ preventScroll: true });
