@@ -276,7 +276,10 @@
   if ($("#topicList")) renderTopics();
   if ($("#schedBody")) renderSchedule();
   if ($("#assessBar")) renderAssessment();
-  if ($("#labList")) renderLabs();
+  if ($("#labList")) {
+    renderLabs();
+    if (COURSE.labs.some((l) => l.draft && !l.page)) addEventListener("load", () => { let was = false; if (window.NMKAccount) window.NMKAccount.on((st) => { const lec = !!(st.user && window.NMKAccount.isAdmin(st.user.email)); if (lec !== was) { was = lec; renderLabs(lec); } }); });
+  }
 
   /* ---------- Menu cards on the homepage ---------- */
   function renderCards() {
@@ -660,14 +663,15 @@
   }
 
   /* ---------- Labs, team ---------- */
-  function renderLabs() {
+  function renderLabs(lec) {
     // every lab is a flash card; a lab with a virtual lab page links to it
     const list = $("#labList");
     list.className = "fc-grid";
-    list.innerHTML = COURSE.labs.map((l) => flashCard({ no: l.no, kind: "Lab", weeks: l.weeks, title: l.title.replace(/^Lab \d+:\s*/, ""), href: l.page || "",
-      summary: l.summary || `Carried out in the laboratory in ${l.weeks.toLowerCase()}. Its virtual lab is not ready yet.`, backTitle: l.page ? "In this virtual lab" : "In the lab",
-      go: l.page ? "Open the virtual lab" : "Virtual lab coming later", pct: null,
-      meta: `${l.page ? '<span class="badge interactive">Virtual lab</span>' : '<span class="badge soon">In the lab</span>'}${l.openEnded ? '<span class="badge building">Open-ended</span>' : ""}` })).join("");
+    // a draft page (data.js) is shown to signed-in lecturers only
+    list.innerHTML = COURSE.labs.map((l) => { const page = l.page || (lec && l.draft) || "", dr = page && !l.page; return flashCard({ no: l.no, kind: "Lab", weeks: l.weeks, title: l.title.replace(/^Lab \d+:\s*/, ""), href: page,
+      summary: (page || !l.draft) && l.summary || `Carried out in the laboratory in ${l.weeks.toLowerCase()}. Its virtual lab is not ready yet.`, backTitle: page ? "In this virtual lab" : "In the lab",
+      go: page ? "Open the virtual lab" : "Virtual lab coming later", pct: null,
+      meta: `${page ? '<span class="badge interactive">Virtual lab</span>' : '<span class="badge soon">In the lab</span>'}${dr ? '<span class="badge building">Lecturers only</span>' : ""}${l.openEnded ? '<span class="badge building">Open-ended</span>' : ""}` }); }).join("");
     wireFlip(list);
   }
 

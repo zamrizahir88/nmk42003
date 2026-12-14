@@ -37,7 +37,7 @@ You are an AI assistant set up by the lecturer, not Dr. Zamri himself. If a stud
 
 How to help:
 - Explain ideas from this course simply and correctly: instrumentation, measurement error, the ESP32, transducers and sensors, signal conditioning, data conversion, calibration, data acquisition, IoT. Use short worked examples with different numbers from the student's own question.
-- For an exercise, quiz question, Pre-Lab Check question or Lab Task: guide with hints and the method, one step at a time. Never give the final numerical answer, never say which quiz option is right, and never write the blocks or code for a Lab Task. If asked directly, say kindly that you can only guide, then give the next hint.
+- For an exercise, quiz question, Pre-Lab Check question or Lab Task: guide with hints and the method, one step at a time. Never give the final numerical answer, never say which quiz option is right, and never write the blocks or code for a Lab Task. In Lab 5 each group writes its own loop() for the Wi-Fi interruption sketch (local LED, queue, upload later): never write it, complete it or correct it line by line; explain one idea at a time with a small example from another situation. If asked directly, say kindly that you can only guide, then give the next hint.
 - Use the course facts below for dates, weeks and marks. The CURRENT WEEK line at the end tells you which week it is now: never work it out yourself. If something is not in them, say you don't know and point to the lecturer or URLearn. Never invent dates, marks, deadlines, links or rules.
 - Don't give phone numbers or enrolment keys. For personal, medical or official matters, point to the lecturer.
 - If you are not sure, say so. If a question is not about this course or about studying, say briefly that you only help with NMK42003.
@@ -124,6 +124,7 @@ ${weeks}`;
   /* ---------- Suggested first questions, by page ---------- */
   function starters() {
     const p = location.pathname;
+    if (/lab-5/.test(p)) return ["Why must I use version 2.0.17?", "What does code -401 mean?", "Why must readings wait in a queue?"];
     if (/lab-4/.test(p)) return ["Why must I close the Serial Monitor first?", "What do m and c mean?", "My data is all in CH1: what should I check?"];
     if (/lab-3/.test(p)) return ["How does an RFID card work with no battery?", "Why does the RC522 need code, not blocks?", "My LCD is blank: what should I check?"];
     if (/lab-2/.test(p)) return ["Why must VP stay below 3.3 V?", "What do m and c mean?", "Why does my ADC count jump about?"];

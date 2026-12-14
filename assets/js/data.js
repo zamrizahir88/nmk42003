@@ -136,7 +136,8 @@ const COURSE = {
       summary: "Read RFID cards with a phone and with an RC522 reader on the ESP32, show text on an I2C 16 × 4 LCD, and merge the two into a standalone card reader and a security system." },
     { no: 4, title: "Lab 4: Local Data Acquisition (DAQ)", weeks: "Week 11", openEnded: false, co: "CO3", page: "lab-4.html",
       summary: "Send a tank level sensor's readings from the ESP32 to Microsoft Excel with Data Streamer, calibrate it with a multimeter, record and plot the data, and build a level recorder with an alarm." },
-    { no: 5, title: "Lab 5: Cloud Storage and IoT Instrumentation", weeks: "Week 13", openEnded: false, co: "CO3" }
+    { no: 5, title: "Lab 5: Cloud Storage and IoT Instrumentation", weeks: "Week 13", openEnded: false, co: "CO3", draft: "lab-5.html",   // draft: lecturers only; becomes page when students may open it
+      summary: "Send the ESP32's own temperature and Hall sensor readings to the ThingSpeak cloud, show the magnet on a local LED, and keep the readings safe while the Wi-Fi is off." }
   ],
 
   references: [
