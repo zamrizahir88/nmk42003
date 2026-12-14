@@ -277,7 +277,7 @@
   const fileIco = (t) => (/pdf/.test(t || "") ? "📄" : "🖼");
   function fileLi(f, opts = {}) {
     const name = esc(f.n || "file"), link = f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${name}</a>` : opts.open ? `<button type="button" class="pj-flink" data-fopen="${esc(f.u)}">${name}</button>` : `<span>${name}</span>`;
-    const late = !f.url && Date.now() - (f.at || 0) > 3 * 3600000, st = f.url ? (opts.lec ? "In your Drive" : "✓ Saved to your lecturer's Drive") : late ? (opts.lec ? "Not received" : "Not received: remove it and add it again") : "Saving to Drive (within a few minutes)";
+    const late = !f.url && Date.now() - (f.at || 0) > 3 * 3600000, st = f.url ? (opts.lec ? `In your Drive${f.sh ? ", shared with the group" : ""}` : f.sh ? "✓ Saved to Drive. Your whole group can open it: sign in to Google with your studentmail" : "✓ Saved to your lecturer's Drive") : late ? (opts.lec ? "Not received" : "Not received: remove it and add it again") : "Saving to Drive (within a few minutes)";
     return `<li class="pj-file${f.url ? " done" : ""}"><span class="pj-fi" aria-hidden="true">${fileIco(f.t)}</span><span class="pj-fn">${link}<small>${mb(f.s || 0)} · ${esc(f.bn || f.by || "")} · ${esc(when(f.at))} · ${st}</small></span>${opts.remove ? `<button type="button" class="btn ghost small" data-fdel="${esc(f.k)}">Remove</button>` : ""}</li>`;
   }
   function logEntry(e, g, w, names, opts = {}) {
