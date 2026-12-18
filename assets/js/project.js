@@ -277,7 +277,7 @@
   const fileIco = (t) => (/pdf/.test(t || "") ? "📄" : "🖼");
   function fileLi(f, opts = {}) {
     const name = esc(f.n || "file"), link = f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${name}</a>` : opts.open ? `<button type="button" class="pj-flink" data-fopen="${esc(f.u)}">${name}</button>` : `<span>${name}</span>`;
-    const late = !f.url && Date.now() - (f.at || 0) > 3 * 3600000, st = f.url ? (opts.lec ? `In your Drive${f.sh ? ", shared with the group" : ""}` : f.sh ? "✓ Saved to Drive. Your whole group can open it: sign in to Google with your studentmail" : "✓ Saved to your lecturer's Drive") : late ? (opts.lec ? "Not received" : "Not received: remove it and add it again") : "Saving to Drive (within a few minutes)";
+    const late = !f.url && Date.now() - (f.at || 0) > 3 * 3600000, st = f.url ? (opts.lec ? `In your Drive${f.sh ? ", shared with the group" : ""}` : f.sh ? "✓ Saved to Drive. Your whole group can open it: sign in to Google with your studentmail" : "✓ Saved to your lecturer's Drive") : late ? (opts.lec ? "Not received" : "Not received: remove it and add it again") : opts.lec ? "Saving to Drive (within a few minutes)" : "Your group can open it now · moving to Drive within a few minutes";
     return `<li class="pj-file${f.url ? " done" : ""}"><span class="pj-fi" aria-hidden="true">${fileIco(f.t)}</span><span class="pj-fn">${link}<small>${mb(f.s || 0)} · ${esc(f.bn || f.by || "")} · ${esc(when(f.at))} · ${st}</small></span>${opts.remove ? `<button type="button" class="btn ghost small" data-fdel="${esc(f.k)}">Remove</button>` : ""}</li>`;
   }
   function logEntry(e, g, w, names, opts = {}) {
@@ -311,16 +311,18 @@
     img.src = url;
   });
   const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("Could not read the file.")); r.readAsDataURL(blob); });
-  // a document still in Firestore (not yet moved to Drive): only lecturers can open it
+  // a document still in Firestore (not yet moved to Drive): lecturers, and the members of the group it belongs to
   async function openUpload(id, win) {
     try {
-      const q = await db.collection("uploads").doc(id).collection("parts").get(), u = await db.collection("uploads").doc(id).get();
+      const u = await db.collection("uploads").doc(id).get(), q = await db.collection("uploads").doc(id).collection("parts").get();
       if (!q.docs.length) { win.document.body.textContent = "This document has just been moved to Drive. Close this tab and open it again from the list."; return; }
+      if (u.exists && u.data().parts && q.docs.length < u.data().parts) { win.document.body.textContent = "This document is still being uploaded. Close this tab and try again in a minute."; return; }
       const data = q.docs.sort((a, b) => (a.id < b.id ? -1 : 1)).map((d) => d.data().data).join(""), bin = atob(data), arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       win.location.href = URL.createObjectURL(new Blob([arr], { type: (u.exists && u.data().type) || "application/octet-stream" }));
-    } catch (e) { win.document.body.textContent = `Could not open the document (${e.code || e}).`; }
+    } catch (e) { win.document.body.textContent = e.code === "permission-denied" ? "This document can't be opened here yet. It will open from Drive in a few minutes: close this tab and try again from the list." : `Could not open the document (${e.code || e}).`; }
   }
+  const openDoc = (id) => { const win = window.open("", "_blank"); if (win) { win.document.title = "Opening…"; win.document.body.textContent = "Opening the document…"; openUpload(id, win); } };
 
   /* ---------- peer evaluation and marks (the rubric's Part D) ---------- */
   const PEER_ITEMS = [["Commitment", "attended meetings and laboratory sessions, met deadlines and was responsible for agreed tasks"],
@@ -389,8 +391,8 @@
         : open ? `<p class="pj-due"><span class="pj-left">${leftOf(sel)}</span> Due <strong>Sunday ${dayOf(weekEnd(sel)).slice(4)}, 11:59 PM</strong>. You can edit it until then; after that it is locked.</p>` : "";
       let body;
       if (st === "soon") body = `${head}<p class="small-note">Week ${sel} opens on ${dayOf(weekStart(sel))}.</p>`;
-      else if (!open) body = `${head}${e ? logEntry(e, g, sel, nameOf) : `<p class="pj-warn">Missing: nothing was submitted for this week.</p>`}<p class="small-note">🔒 This week is closed and can't be changed.</p>`;
-      else if (e && !logEditing) body = `${head}${due}${logEntry(e, g, sel, nameOf)}<p class="pj-row"><button type="button" class="btn ghost small" data-ledit>Edit this week</button></p>`;
+      else if (!open) body = `${head}${e ? logEntry(e, g, sel, nameOf, { open: true }) : `<p class="pj-warn">Missing: nothing was submitted for this week.</p>`}<p class="small-note">🔒 This week is closed and can't be changed.</p>`;
+      else if (e && !logEditing) body = `${head}${due}${logEntry(e, g, sel, nameOf, { open: true })}<p class="pj-row"><button type="button" class="btn ghost small" data-ledit>Edit this week</button></p>`;
       else {
         const keep = filesOf(e).filter((f) => !dropped.includes(f.k)), room = MAXF - keep.length - picked.length;
         body = `<form id="pjLogF" novalidate>${head}${due}
@@ -416,6 +418,7 @@ Plan for next week: ${e.next || ""}
         const nb = $(`[data-lw="${logWeek}"]`, box); if (nb) { window.scrollBy({ top: nb.getBoundingClientRect().top - top, behavior: "instant" }); nb.focus({ preventScroll: true }); setTimeout(() => { const n2 = $(`[data-lw="${logWeek}"]`, box); if (n2 && document.activeElement !== n2) n2.focus({ preventScroll: true }); }, 60); }
         const wd = $(".pj-wd", box), wk = wd && wd.closest("h3"); if (wk) { const r = wk.getBoundingClientRect(); if (r.top > innerHeight - 80) wk.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }));
       $("[data-lprint]", box).addEventListener("click", () => printLog(g, logs, nameOf));
+      $$("[data-fopen]", box).forEach((b) => b.addEventListener("click", () => openDoc(b.dataset.fopen)));
       const ed = $("[data-ledit]", box); if (ed) ed.addEventListener("click", () => { logEditing = true; paintLog(true); });
       const cn = $("[data-lcancel]", box); if (cn) cn.addEventListener("click", () => { reset(); paintLog(true); });
       const f = $("#pjLogF", box);
@@ -987,7 +990,6 @@ Plan for next week: ${e.next || ""}
     // last week's report and comment, to see whether the group followed it
     const prevBox = (g, w) => { const pe = (logsAll[g.id] || {})[w - 1]; if (w <= LOG_WEEKS[0]) return ""; const c = pe && pe.comment && pe.comment.text;
       return `<details class="pj-prev"${c ? " open" : ""}><summary>Last Week (Week ${w - 1})</summary>${pe ? `${c ? `<p><strong>Your comment:</strong> ${esc(c)}</p>` : `<p class="small-note">You did not comment.</p>`}<details class="pj-prevr"><summary>Read their week ${w - 1} report</summary><div class="pj-sum">${esc(pe.sum != null ? pe.sum : pe.done || "")}</div></details>` : `<p class="small-note">Nothing was submitted.</p>`}</details>`; };
-    const openDoc = (id) => { const win = window.open("", "_blank"); if (win) { win.document.title = "Opening…"; win.document.body.textContent = "Opening the document…"; openUpload(id, win); } };
     const pairLi = (p) => { const ai = ((p.a.ai || {})[p.b.id]) || ((p.b.ai || {})[p.a.id]);
       return `<li class="pj-pair"><span class="pj-lv ${level(p.v)}">${LEVEL[level(p.v)]} · ${Math.round(p.v * 100)}%</span>
         <span><strong>${esc(p.a.no ? gtag(p.a.no) : "–")}</strong> ${esc(p.a.proposal.title)} <span class="small-note">(${STATUS[p.a.status]})</span></span><span><strong>${esc(p.b.no ? gtag(p.b.no) : "–")}</strong> ${esc(p.b.proposal.title)} <span class="small-note">(${STATUS[p.b.status]})</span></span>

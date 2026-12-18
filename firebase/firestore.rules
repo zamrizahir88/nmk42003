@@ -223,6 +223,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isLecturer();
     }
+    function pjUploadMember(id) {
+      let u = get(/databases/$(database)/documents/uploads/$(id)).data;
+      return u.get('kind', '') == 'pj' && pjMemberOf(u.gid);
+    }
     match /uploads/{id} {
       allow create: if onRoster() && request.resource.data.email == email()
         && request.resource.data.notice == request.resource.data.session + '_' + email() && request.resource.data.parts is int && request.resource.data.parts <= 8;
@@ -237,12 +241,15 @@ service cloud.firestore {
         && request.resource.data.key in get(/databases/$(database)/documents/plog/$(request.resource.data.gid + '_w' + string(request.resource.data.week))).data.files;
       allow create: if onRoster() && request.resource.data.kind == 'pjdel' && request.resource.data.email == email()
         && request.resource.data.parts == 0 && pjMemberOf(request.resource.data.gid);
-      allow read: if isLecturer() || (signedIn() && resource.data.email == email());
+      // a mini project document can also be read by the members of its group before it reaches Drive
+      allow read: if isLecturer() || (signedIn() && resource.data.email == email())
+        || (resource.data.get('kind', '') == 'pj' && pjMemberOf(resource.data.gid));
       allow delete: if isLecturer();
       match /parts/{pid} {
         allow create: if onRoster() && request.resource.data.email == email() && request.resource.data.data is string && request.resource.data.data.size() <= 900000;
         allow create: if isLecturer() && request.resource.data.data is string && request.resource.data.data.size() <= 900000;
-        allow read, delete: if isLecturer();
+        allow read: if isLecturer() || pjUploadMember(id);
+        allow delete: if isLecturer();
       }
     }
 
